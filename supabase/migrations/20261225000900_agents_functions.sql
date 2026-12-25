@@ -1,4 +1,4 @@
--- Agents page (2026-12-25), part 3 of 4: functions.
+-- 9. AI team: functions.
 -- For the owner: decide_agent_action. For both: create_department, create_agent (rules differ, see below).
 -- For the Edge Functions only (service_role): bot_* and wake_hook_*. Every bot_* call names the agent by slug.
 -- All bots on one Grok account share one key, so a slug is what the bot says it is, not proof. That is why

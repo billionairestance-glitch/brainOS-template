@@ -1,3 +1,4 @@
+// SUPABASE_DEFAULTS=old: projects from before May 2026, where new tables were open to the API by default.
 // Throwaway in-memory Postgres with every migration applied. Never connects to the real project.
 import {fileURLToPath} from "node:url";
 import fs from "node:fs";
@@ -5,7 +6,7 @@ import {PGlite} from "@electric-sql/pglite";
 import {vector} from "@electric-sql/pglite-pgvector";
 import {pgcrypto} from "@electric-sql/pglite/contrib/pgcrypto";
 export const OWNER="11111111-1111-4111-8111-111111111111", OTHER="22222222-2222-4222-8222-222222222222";
-const dir=fileURLToPath(new URL("../migrations/",import.meta.url));
+const dir=process.env.MIGRATIONS??fileURLToPath(new URL("../migrations/",import.meta.url));
 export async function makeDb(){
  const db=new PGlite({extensions:{vector,pgcrypto}});
  await db.exec(`
@@ -21,20 +22,21 @@ export async function makeDb(){
  create table vault.secrets(id uuid primary key default gen_random_uuid(), name text unique, description text, secret text);
  create view vault.decrypted_secrets as select *, secret as decrypted_secret from vault.secrets;
  create function vault.create_secret(s text, n text default null, d text default '', k uuid default null) returns uuid language sql as $$insert into vault.secrets(secret,name,description) values(s,n,d) returning id$$;
- create function cron.schedule(text,text,text) returns bigint language sql as $$select 1::bigint$$;
- create function cron.unschedule(text) returns boolean language sql as $$select true$$;
  create table cron.job(jobid bigint, jobname text, schedule text, command text);
+ create function cron.schedule(text,text,text) returns bigint language sql as $$insert into cron.job values(1,$1,$2,$3) returning 1::bigint$$;
+ create function cron.unschedule(text) returns boolean language sql as $$select true$$;
  create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 1000) returns bigint language sql as $$select 1::bigint$$;
  create publication supabase_realtime;
- alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
- alter default privileges in schema public grant all on functions to anon,authenticated,service_role;
+ ${process.env.SUPABASE_DEFAULTS==="old"?`alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
+ alter default privileges in schema public grant all on functions to anon,authenticated,service_role;`:""}
  insert into auth.users(id,email) values('${OWNER}','a@example.com');
  `);
  for(const f of fs.readdirSync(dir).filter(f=>f.endsWith(".sql")).sort()){
   let q=fs.readFileSync(dir+f,"utf8").replace(/create extension if not exists pg_(cron|net)[^;]*;/g,"");
-  try{ await db.exec(q);}catch(e){ console.log("MIGRATION FAIL",f,e.message,e.position??"",e.where??""); if(f>="20261225")process.exit(1);}
-  if(f.includes("000100_helpers")) await db.exec(`update private.app_settings set owner_user_id='${OWNER}'`);
+  try{ await db.exec(q);}catch(e){ console.log("MIGRATION FAIL",f,e.message,e.position??"",e.where??""); process.exit(1);}
  }
+ // Like a real new project: the owner is set after the whole database is built.
+ await db.exec(`update private.app_settings set owner_user_id='${OWNER}'`);
  // The single-user rule blocks a second account; the tests need one to prove isolation.
  await db.exec(`set session_replication_role=replica; insert into auth.users(id,email) values('${OTHER}','b@example.com'); set session_replication_role=origin;`);
  return db;

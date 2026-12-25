@@ -1,7 +1,7 @@
--- Agents page (2026-12-25), part 1 of 4: tables.
+-- 7. AI team: tables.
 -- The AI employees (Grok Bots) on the map, their departments, permissions, runs, logged work and connector keys.
--- Bots never touch these tables: they call the Edge Function agents-mcp, which uses the bot_* functions of part 3.
--- Rules that must hold whoever writes are triggers in part 2.
+-- Bots never touch these tables: they call the Edge Function agents-mcp, which uses the bot_* functions in file 9.
+-- Rules that must hold whoever writes are triggers in file 8.
 
 create table public.agent_departments (
   id                  uuid primary key default gen_random_uuid(),
@@ -201,7 +201,9 @@ begin
     execute format('create trigger set_owner_id before insert on public.%I for each row execute function private.set_owner_id()', t);
     execute format('create trigger set_updated_at before update on public.%I for each row execute function private.set_updated_at()', t);
     execute format('alter table public.%I enable row level security', t);
-    execute format('revoke all on table public.%I from anon', t);
+    execute format('revoke all on table public.%I from public, anon, authenticated', t);
+    execute format('grant select, insert, update, delete on table public.%I to authenticated', t);
+    execute format('grant all on table public.%I to service_role', t);
     execute format('create policy %I on public.%I for all to authenticated using ((select auth.uid()) = owner_id) with check ((select auth.uid()) = owner_id)', t || '_owner_all', t);
     execute format('create policy %I on public.%I for all to service_role using (true) with check (true)', t || '_service_role_all', t);
   end loop;

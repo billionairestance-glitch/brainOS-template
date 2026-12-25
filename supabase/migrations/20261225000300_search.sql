@@ -1,18 +1,5 @@
--- Phase 2.2: search RPCs. Both are SECURITY INVOKER, so RLS applies to the caller.
--- Every row carries note_id/title/date + source type/origin/url so answers can cite and link back.
---
--- Filters (all optional, NULL = no filter):
---   filter_client_id  only notes for this client
---   filter_tags       note must have AT LEAST ONE of these tag names (any kind)
---   date_from/date_to inclusive bounds on notes.note_date
---
--- hnsw.iterative_scan (pgvector 0.8) keeps walking the HNSW graph when filters discard
--- candidates. It can't be attached with ALTER FUNCTION ... SET on Supabase (needs superuser),
--- so it is set transaction-locally at runtime via set_config(..., true).
+-- 3. Search by meaning and by keywords. Row-level security of the caller applies.
 
--- ---------------------------------------------------------------------------
--- match_chunks: pure semantic (cosine) search over chunk embeddings.
--- ---------------------------------------------------------------------------
 create or replace function public.match_chunks(
   query_embedding  extensions.vector(384),
   match_count      int     default 10,
@@ -80,14 +67,14 @@ begin
   order by r.r_similarity desc;   -- re-sort: relaxed_order may return slightly out of order
 end;
 $$;
-
 comment on function public.match_chunks is
   'Semantic search over chunks (gte-small, 384d, cosine). Returns citation fields for each hit.';
+revoke all on function public.match_chunks(extensions.vector, int, uuid, text[], date, date, float) from public, anon;
+grant execute on function public.match_chunks(extensions.vector, int, uuid, text[], date, date, float) to authenticated, service_role;
 
--- ---------------------------------------------------------------------------
--- hybrid_search: Reciprocal Rank Fusion of full-text rank + vector similarity.
--- query_embedding may be NULL -> keyword-only (handy for agents that can't embed).
--- ---------------------------------------------------------------------------
+-- Combines both kinds of search. Plain questions match ANY word and are ranked by how many match, so
+-- "What did we agree about pricing?" still finds notes that miss some of those words. Quotes, "or" and -word
+-- keep their web-search meaning.
 create or replace function public.hybrid_search(
   query_text       text,
   query_embedding  extensions.vector(384) default null,
@@ -105,10 +92,10 @@ returns table (
   note_id       uuid,
   chunk_index   int,
   content       text,
-  score         float,     -- fused RRF score (higher = better)
-  similarity    float,     -- cosine similarity, null if no vector hit
-  keyword_rank  int,       -- position in full-text results, null if no keyword hit
-  semantic_rank int,       -- position in vector results, null if no vector hit
+  score         float,
+  similarity    float,
+  keyword_rank  int,
+  semantic_rank int,
   note_title    text,
   note_date     date,
   client_id     uuid,
@@ -124,14 +111,20 @@ set search_path = ''
 as $$
 #variable_conflict use_column
 declare
-  v_tsq  tsquery := websearch_to_tsquery('english'::regconfig, coalesce(query_text, ''));
+  v_q    text    := coalesce(query_text, '');
+  v_tsq  tsquery := websearch_to_tsquery('english'::regconfig, v_q);
   v_pool int     := least(greatest(match_count, 1), 50) * 3;
 begin
+  -- Plain natural-language query -> OR the terms (any-match), ranked by how many match.
+  if v_q !~ '["]' and v_q !~ '(^|\s)-\S' and v_q !~* '\mor\M' and numnode(v_tsq) > 1 then
+    v_tsq := replace(v_tsq::text, ' & ', ' | ')::tsquery;
+  end if;
+
   perform set_config('hnsw.iterative_scan', 'relaxed_order', true);
 
   return query
   with
-  scoped as (   -- notes allowed by the filters
+  scoped as (
     select n.id as sc_note_id
     from public.notes n
     where (filter_client_id is null or n.client_id = filter_client_id)
@@ -188,12 +181,7 @@ begin
   limit least(greatest(match_count, 1), 50);
 end;
 $$;
-
 comment on function public.hybrid_search is
   'Hybrid (RRF) search: full-text + vector. Pass query_embedding NULL for keyword-only. Returns citation fields.';
-
--- Callable by the owner (RLS applies) and by Edge Functions; not by anonymous clients.
-revoke all on function public.match_chunks(extensions.vector, int, uuid, text[], date, date, float) from public, anon;
 revoke all on function public.hybrid_search(text, extensions.vector, int, uuid, text[], date, date, float, float, int) from public, anon;
-grant execute on function public.match_chunks(extensions.vector, int, uuid, text[], date, date, float) to authenticated, service_role;
 grant execute on function public.hybrid_search(text, extensions.vector, int, uuid, text[], date, date, float, float, int) to authenticated, service_role;

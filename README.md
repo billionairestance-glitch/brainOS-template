@@ -42,7 +42,7 @@ sign-ups should stay disabled (Dashboard → Authentication → Sign In / Provid
 
 ## Deploying changes
 
-- Database: add a migration under `supabase/migrations/` (applied via the Supabase MCP or `supabase db push`).
+- Database: never edit the 10 numbered files once you have used them; add a new one under `supabase/migrations/` (applied via the Supabase MCP or `supabase db push`).
 - Edge Functions (all at once, from the repo):
   `npx supabase functions deploy --project-ref <your-project-ref> --use-api` (after `npx supabase login`).
 - Web app: run **Deploy web app to GitHub Pages** in the Actions tab; it builds `hud/` (typecheck, lint, static export) and publishes `hud/out`.
@@ -142,9 +142,9 @@ curl -X POST "https://<your-project-ref>.supabase.co/rest/v1/rpc/hybrid_search" 
 
 | Job | Cron (UTC) | Effective time | Calls |
 |---|---|---|---|
-| `second-brain-nightly-update` | `0 * * * *` | 03:00 in your time zone (the function lets only that hour through) | `private.run_nightly_update()` |
-| `second-brain-weekly-review` | `0 * * * *` | Monday 08:00 in your time zone | `private.run_weekly_review()` → `nightly-update` `{"task":"weekly_review"}` |
-| `second-brain-embed-backlog` | `*/5 * * * *` | every 5 min, only acts if chunks await embeddings | `public.request_embedding_run()` |
+| `brain-nightly-update` | `0 * * * *` | 03:00 in your time zone (the function lets only that hour through) | `private.run_nightly_update()` |
+| `brain-weekly-review` | `0 * * * *` | Monday 08:00 in your time zone | `private.run_weekly_review()` → `nightly-update` `{"task":"weekly_review"}` |
+| `brain-embed-backlog` | `*/5 * * * *` | every 5 min, only acts if chunks await embeddings | `public.request_embedding_run()` |
 
 Manual: `select private.run_nightly_update(true);` / `select private.run_weekly_review(true);`
 
@@ -175,7 +175,7 @@ Names are listed in `supabase/functions/.env.example`; `.env*` files are git-ign
 
 ```
 SOP.md                       how to use it day to day
-supabase/migrations/         migrations, applied in order
+supabase/migrations/         the database in 10 numbered files, applied in order; starts empty
 supabase/functions/          ingest, auto-tag, nightly-update, embed-worker, search, ask, pre-call-brief, weekly-review, system-metrics, agents-mcp
 supabase/functions/_shared/  scanner, chunker, embeddings, tags, auto-tag, Gemini client (ai.ts), search, adapters,
                              fallback summary, weekly review

@@ -134,7 +134,7 @@ Adapters live in `supabase/functions/_shared/adapters.ts`:
 
 ## 2. Nightly AI update (automatic)
 
-`pg_cron` job **`second-brain-nightly-update`** calls `nightly-update` at **03:00 in your time zone**
+`pg_cron` job **`brain-nightly-update`** calls `nightly-update` at **03:00 in your time zone**
 (it fires every hour and a guard picks the right one, so clock changes are handled).
 
 Each run, idempotent and safe to repeat:
@@ -195,7 +195,7 @@ curl -X POST "$SB_URL/auto-tag" -H "x-ingest-secret: $INGEST_SHARED_SECRET" -H "
 
 ## 4. Weekly review
 
-`pg_cron` job **`second-brain-weekly-review`** runs the weekly review **Mondays 08:00 in your time zone**
+`pg_cron` job **`brain-weekly-review`** runs the weekly review **Mondays 08:00 in your time zone**
 (through `nightly-update` with `{"task":"weekly_review"}`, because `weekly-review` itself only accepts your
 signed-in session) and saves a `weekly` digest: new notes, clients touched, **your** open + overdue action
 items, items owned by others (listed separately), notes needing attention, secrets redacted, errors, plus a

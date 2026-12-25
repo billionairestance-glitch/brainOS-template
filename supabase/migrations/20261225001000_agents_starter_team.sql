@@ -1,4 +1,4 @@
--- Agents page (2026-12-25), part 4 of 4: the starter team.
+-- 10. AI team: the starter team.
 -- Installed by a button on the page, never by a migration. Safe to run twice: it only adds what is missing and
 -- never changes or brings back something the owner edited or removed. Everyone starts as planned, with no activity.
 create or replace function public.install_starter_team()

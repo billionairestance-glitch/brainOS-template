@@ -1,4 +1,4 @@
--- Agents page (2026-12-25), part 2 of 4: rules that hold for every writer, service_role included.
+-- 8. AI team: rules that hold for every writer, service_role included.
 -- The setting brainos.agents_internal = 'on' (transaction-local) marks changes made by these functions themselves.
 -- It can not be set through the API.
 -- Errors meant for a bot or the owner to read use SQLSTATE BO001; the Edge Function passes only those on.
