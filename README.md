@@ -4,15 +4,19 @@ A second brain for your business. Calls, notes, clients, tasks and offers live i
 
 It is an empty shell: you connect it to your own Supabase project, and your data stays there. Nobody else can see it, including whoever gave you this copy.
 
-## What it does
+## What changes when you have BrainOS
 
-- **Remembers your calls.** Paste a transcript, or connect Fathom and recordings arrive by themselves, with a summary, decisions and action items.
-- **Answers questions.** "What did we agree with Acme about pricing?" gets an answer with links to the source notes, or "Not found in your notes".
-- **Prepares you.** One click gives you a brief before a client call: open items, past decisions and the offers that fit.
-- **Keeps your to-dos.** Your action items from calls become tasks. Projects get a timeline.
-- **Writes digests.** A short one every night, and a weekly review every Monday morning.
-- **Shows the whole picture.** A map of clients, people, calls, offers and tasks, and how they connect.
-- **Works with AI employees.** Grok bots can read what you allow, log their work, and wait for your approval.
+**Your whole business in one brain, and a team of AI employees that works from it.**
+
+- **You'll never lose a detail again.** Every promise, decision and idea from every call is there when you need it, even a year later.
+- **You'll sell more to the clients you already have.** Your calls get matched with your offers and frameworks, so you always know what each client needs next and why they'd say yes.
+- **You'll make decisions with your whole business behind you.** Stop guessing. Ask anything and get an answer from your own calls, clients and numbers you've talked about, with the proof attached.
+- **You'll be the most prepared person on every call.** One click, and you know what's open, what was agreed and what to offer.
+- **You'll stop dropping the ball.** What you promise on a call lands on your to-do list, so clients get what you said they'd get.
+- **You'll grow without growing your payroll.** Hand process after process to AI employees, so your next hire doesn't have to be a person.
+- **You'll run a whole company from one screen.** Your AI employees are organized into departments, all working from the same knowledge. You see what everyone is doing, and they come to you for approval.
+- **You'll start every week knowing where you stand.** Your week is reviewed and waiting for you on Monday morning.
+- **You'll finally see your business as a whole.** Every client, call, offer and task on one living galaxy, with the connections you'd otherwise miss.
 
 It is made for one person: the first account becomes the owner, and sign-ups close after that. Search by meaning works best in English.
 
