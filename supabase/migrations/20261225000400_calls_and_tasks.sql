@@ -206,3 +206,57 @@ as $$
 $$;
 revoke all on function public.is_owner_attendee(jsonb) from public, anon, authenticated;
 grant execute on function public.is_owner_attendee(jsonb) to service_role;
+
+-- Deletes a note completely: its source, call, search data and tag links, and the framework or offer behind it.
+-- Tasks made from the call go too when asked, otherwise they stay. All or nothing; row-level security applies.
+create or replace function public.delete_note(p_note_id uuid, p_with_tasks boolean default false)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_source uuid;
+begin
+  select n.source_id into v_source from public.notes n where n.id = p_note_id;
+  if not found then return false; end if;
+  if p_with_tasks then
+    delete from public.tasks t using public.calls k
+     where t.call_id = k.id and (k.note_id = p_note_id or k.source_id = v_source);
+  end if;
+  delete from public.calls where note_id = p_note_id;
+  delete from public.frameworks where note_id = p_note_id;
+  delete from public.offers where note_id = p_note_id;
+  delete from public.notes where id = p_note_id;
+  delete from public.sources where id = v_source;
+  return true;
+end;
+$$;
+revoke all on function public.delete_note(uuid, boolean) from public, anon;
+grant execute on function public.delete_note(uuid, boolean) to authenticated, service_role;
+
+-- Deletes a task. One that came from a call is taken off the call's action items too, or it would come back.
+create or replace function public.delete_task(p_task_id uuid)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_call uuid;
+  v_item text;
+begin
+  select t.call_id, t.action_item_id into v_call, v_item from public.tasks t where t.id = p_task_id;
+  if not found then return false; end if;
+  if v_call is not null and v_item is not null then
+    update public.calls k
+       set action_items = coalesce((select jsonb_agg(a order by ord) from jsonb_array_elements(k.action_items) with ordinality e(a, ord)
+                                     where a ->> 'id' is distinct from v_item), '[]'::jsonb)
+     where k.id = v_call;
+  end if;
+  delete from public.tasks where id = p_task_id;
+  return true;
+end;
+$$;
+revoke all on function public.delete_task(uuid) from public, anon;
+grant execute on function public.delete_task(uuid) to authenticated, service_role;

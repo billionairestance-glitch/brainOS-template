@@ -76,7 +76,7 @@ sign-ups close by themselves once there is an owner (trigger `close_signups` on 
 that call, or no owner), `v_frameworks_library`, `v_untagged_or_stale`.
 
 **RPCs:** `brain_has_owner`, `claim_brain`, `save_brain_settings`, `hybrid_search`, `match_chunks`, `client_brief_data`, `weekly_review_data`,
-`notes_needing_work`, `set_action_item_done`, `set_task_status` (also ticks the source action item), `dismiss_attention`, `is_owner_attendee` (service role; ingest skips Fathom meetings you weren't in, logged `skipped_not_attendee`), `try_date`, `action_owner_scope`, `upsert_daily_digest`
+`notes_needing_work`, `set_action_item_done`, `set_task_status` (also ticks the source action item), `delete_note` (all or nothing, tasks optional), `delete_task` (also takes the item off its call), `dismiss_attention`, `is_owner_attendee` (service role; ingest skips Fathom meetings you weren't in, logged `skipped_not_attendee`), `try_date`, `action_owner_scope`, `upsert_daily_digest`
 (service role), `internal_secret_digest` (service role).
 
 ## Edge Functions

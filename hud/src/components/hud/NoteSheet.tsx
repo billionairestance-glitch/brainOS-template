@@ -7,6 +7,7 @@ import { addCustomTags, assignClient, useClients } from "@/lib/app/data";
 import { must } from "@/lib/app/useLoad";
 import { useRetryAi } from "@/lib/app/ai";
 import { Badge, Drawer, ExtLink } from "../ui/ui";
+import { Delete } from "../ui/Delete";
 
 type Item = { id?: string; text?: string; owner?: string; due?: string; done?: boolean; playback_url?: string };
 type Full = {
@@ -22,7 +23,7 @@ type Lib = {
 
 /** Read-only note viewer used everywhere (text only, never HTML). Frameworks and offers show their library fields. */
 export function NoteSheet() {
-  const { noteId, openNote, snap } = useBrain();
+  const { noteId, openNote, snap, pushToast, dataChanged } = useBrain();
   const [note, setNote] = useState<Full | null>(null);
   const [lib, setLib] = useState<Lib | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -55,6 +56,15 @@ export function NoteSheet() {
   const client = note?.client_id ? snap?.clients.find((c) => c.id === note.client_id)?.name : null;
   const call = note?.calls?.[0];
   const tags = (note?.note_tags ?? []).filter((t) => t.tags);
+  const kind = typeLabel(note?.sources?.type).toLowerCase();
+  const made = snap?.tasks.filter((t) => t.call_id && snap.calls.find((c) => c.id === t.call_id)?.note_id === note?.id).length ?? 0;
+
+  async function remove(withTasks: boolean) {
+    must(await sb().rpc("delete_note", { p_note_id: note!.id, p_with_tasks: withTasks }));
+    pushToast({ level: "info", title: "Deleted", body: lib?.name ?? note!.title });
+    openNote(null);
+    dataChanged();
+  }
   return (
     <Drawer open={!!noteId} onClose={close} title={note ? `${typeLabel(note.sources?.type)} · ${fmtDate(note.note_date)}` : "Loading"}>
       {err && <p className="c-err">{err}</p>}
@@ -97,6 +107,11 @@ export function NoteSheet() {
               {call?.decisions?.length ? <Section title="Decisions"><ul className="plain">{call.decisions.map((d, i) => <li key={i}>{d.text}</li>)}</ul></Section> : null}
               <Section title="Full note"><div className="note-body">{note.body}</div></Section>
             </>
+          )}
+          {!editing && (
+            <Delete key={note.id} what={`this ${kind}`} option={made ? `Also delete ${made === 1 ? "the open task" : `the ${made} open tasks`} made from it` : null} onDelete={remove}>
+              {lib ? "It disappears from the Library and from search." : "Its text, summary, decisions and search data are deleted."}
+            </Delete>
           )}
         </div>
       )}

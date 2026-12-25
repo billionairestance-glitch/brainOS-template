@@ -75,6 +75,7 @@ function Clients() {
 /** `apply` = a framework to offer for this client, `brief` = open the pre-call brief (both from a notification). */
 function ClientDetail({ c, clients, apply, brief }: { c: Client; clients: Client[]; apply: string | null; brief: boolean }) {
   const { snap, openNote, pushToast, dataChanged } = useBrain();
+  const router = useRouter();
   const [pf, setPf] = useState(false);
   const [editing, setEditing] = useState(false);
   const projects = useLoad(async () => {
@@ -144,7 +145,8 @@ function ClientDetail({ c, clients, apply, brief }: { c: Client; clients: Client
       <AppliedFrameworks c={c} apply={apply} />
 
       <Drawer open={editing} onClose={() => setEditing(false)} title="Edit client">
-        {editing && <ClientForm client={c} clients={clients} onDone={(_, name) => { setEditing(false); pushToast({ level: "info", title: `Client saved: ${name}` }); dataChanged(); }} />}
+        {editing && <ClientForm client={c} clients={clients} onDone={(_, name) => { setEditing(false); pushToast({ level: "info", title: `Client saved: ${name}` }); dataChanged(); }}
+          onDeleted={(name) => { setEditing(false); pushToast({ level: "info", title: `Client deleted: ${name}` }); router.replace("/clients/", { scroll: false }); dataChanged(); }} />}
       </Drawer>
       <Drawer open={pf} onClose={() => setPf(false)} title="New project">
         <ProjectForm project={null} clientId={c.id} clients={clients} onDone={(m) => { setPf(false); pushToast({ level: "info", title: m }); dataChanged(); }} />

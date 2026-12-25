@@ -39,6 +39,7 @@ textarea { resize: vertical; line-height: 1.45; }
 .check .chk { margin: 0; }
 .multi { border: 1px solid var(--ln); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
 .small { font-size: 13px; }
+.del-btn { align-self: flex-start; color: #ff9db2; } .del-box { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; border: 1px solid rgba(255, 95, 130, 0.35); background: rgba(255, 95, 130, 0.05); line-height: 1.5; } .del-box p { margin: 0; }
 .ai-wait { justify-content: space-between; } .ai-wait .hud-btn { flex: none; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
 

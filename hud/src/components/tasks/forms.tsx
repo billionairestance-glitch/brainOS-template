@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { sb } from "@/lib/supabase";
 import { must } from "@/lib/app/useLoad";
+import { Delete } from "../ui/Delete";
 import { STATUSES, type Client, type Project, type Task } from "@/lib/app/data";
 
 const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -63,6 +64,11 @@ export function TaskEditor({ task, defaults, clients, projects, onDone }: {
       <label className="field"><span className="micro">Description</span><textarea rows={5} value={v.desc} onChange={(e) => setV({ ...v, desc: e.target.value })} /></label>
       {task?.source === "call" && <p className="muted small">From a call&apos;s action items. Marking it done also ticks the item in the call.</p>}
       <div className="frow"><button className="hud-btn pri" disabled={busy}>{task ? "Save" : "Create task"}</button>{msg && <span className="c-err">{msg}</span>}</div>
+      {task && (
+        <Delete what="this task" onDelete={async () => { must(await sb().rpc("delete_task", { p_task_id: task.id })); onDone("Task deleted"); }}>
+          {task.source === "call" ? "It is also taken off the action items of its call." : "The task is deleted."}
+        </Delete>
+      )}
     </form>
   );
 }
@@ -103,12 +109,17 @@ export function ProjectForm({ project, clientId, clients, onDone }: { project: P
       </div>
       <label className="field"><span className="micro">Description</span><textarea rows={4} value={v.desc} onChange={(e) => setV({ ...v, desc: e.target.value })} /></label>
       <div className="frow"><button className="hud-btn pri" disabled={busy}>Save</button>{msg && <span className="c-err">{msg}</span>}</div>
+      {project && (
+        <Delete what="this project" onDelete={async () => { must(await sb().from("projects").delete().eq("id", project.id).select("id")); onDone("Project deleted"); }}>
+          Its tasks stay, without a project.
+        </Delete>
+      )}
     </form>
   );
 }
 
 /** New or edit client: a row in `clients` (owner_id defaults to the signed-in user; status lead/active/past). Names must be unique (case-insensitive). */
-export function ClientForm({ client = null, clients, onDone }: { client?: Client | null; clients: Client[]; onDone: (id: string, name: string) => void }) {
+export function ClientForm({ client = null, clients, onDone, onDeleted }: { client?: Client | null; clients: Client[]; onDone: (id: string, name: string) => void; onDeleted?: (name: string) => void }) {
   const [v, setV] = useState({
     name: client?.name ?? "", company: client?.company ?? "", status: client?.status ?? "lead", industry: client?.industry ?? "", notes: client?.notes ?? "",
   });
@@ -144,6 +155,11 @@ export function ClientForm({ client = null, clients, onDone }: { client?: Client
       <label className="field"><span className="micro">Industry</span><input maxLength={200} value={v.industry} onChange={set("industry")} /></label>
       <label className="field"><span className="micro">Notes</span><textarea rows={4} value={v.notes} onChange={set("notes")} /></label>
       <div className="frow"><button className="hud-btn pri" disabled={busy || !v.name.trim()}>{busy ? "Saving…" : client ? "Save changes" : "Add client"}</button>{msg && <span className="c-err">{msg}</span>}</div>
+      {client && onDeleted && (
+        <Delete what="this client" onDelete={async () => { must(await sb().from("clients").delete().eq("id", client.id).select("id")); onDeleted(client.name); }}>
+          Calls, notes, projects and tasks stay, without a client.
+        </Delete>
+      )}
     </form>
   );
 }

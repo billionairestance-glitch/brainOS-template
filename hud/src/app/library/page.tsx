@@ -7,6 +7,7 @@ import { invoke, sb } from "@/lib/supabase";
 import { must, useLoad } from "@/lib/app/useLoad";
 import { count, fmtDate, friendly, plain } from "@/lib/app/fmt";
 import { handOff } from "@/lib/app/handoff";
+import { Delete } from "@/components/ui/Delete";
 
 type Fw = { id: string; name: string; description: string | null; ai_summary: string | null; use_when: string | null; body: string | null; note_id: string | null; framework_offers: { offer_id: string }[] };
 type Of = { id: string; name: string; description: string | null; ai_summary: string | null; price_range: string | null; ideal_client: string | null; deliverables: string[] | null; note_id: string | null };
@@ -212,6 +213,13 @@ function LibraryForm({ kind, item, offers, onDone }: { kind: Kind; item: Fw | Of
       )}
       <p className="muted small">Saved through ingest: secrets are redacted and the item becomes searchable.</p>
       <div className="frow"><button className="hud-btn pri" disabled={busy}>Save</button>{msg && <span className={busy ? "muted" : "c-err"}>{msg}</span>}</div>
+      {item && (
+        <Delete what={`this ${kind}`} onDelete={async () => {
+          if (item.note_id) must(await sb().rpc("delete_note", { p_note_id: item.note_id }));
+          else must(await sb().from(isFw ? "frameworks" : "offers").delete().eq("id", item.id).select("id"));
+          onDone(`${isFw ? "Framework" : "Offer"} deleted`);
+        }}>It disappears from the Library and from search.</Delete>
+      )}
     </form>
   );
 }

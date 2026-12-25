@@ -1991,6 +1991,11 @@ export type Database = {
         Args: { p_action_id: string; p_decision: string; p_note?: string }
         Returns: boolean
       }
+      delete_note: {
+        Args: { p_note_id: string; p_with_tasks?: boolean }
+        Returns: boolean
+      }
+      delete_task: { Args: { p_task_id: string }; Returns: boolean }
       dismiss_attention: {
         Args: { p_note_id: string; p_reason?: string }
         Returns: number

@@ -313,12 +313,17 @@ If the AI is unavailable (free quota used up, bad key) you get `503` with a `rea
 
 ## Delete something
 
-The app has no delete button yet. In Supabase, open **Table Editor**:
+Open the item and press **Delete** at the bottom. The app says what goes before it deletes anything, and it can't be undone.
 
-- **A note or call:** delete its row in `sources`. Its note, call and search data go with it. Tasks made from it stay: delete those in `tasks`.
-- **A client:** delete the row in `clients`. Notes, calls and tasks stay, without a client.
+| What | Where | What stays |
+|---|---|---|
+| Call or note | Open the full note | Its tasks, if you untick them |
+| Task | Edit task | Its call. The item is taken off the call's action items, so it doesn't come back |
+| Project | Edit project | Its tasks |
+| Client | Clients → Edit client | Calls, notes, projects and tasks |
+| Framework or offer | Library → Edit | |
 
-This can't be undone.
+A Fathom call you deleted comes back if Fathom sends it again.
 
 ### Start empty again
 
