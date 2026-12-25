@@ -1,0 +1,190 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { sb } from "@/lib/supabase";
+import { useBrain } from "@/lib/brain/BrainProvider";
+import { OWNER_NAME, queueOf, TZ, useSubsystems } from "@/lib/brain/hooks";
+import { useLoad } from "@/lib/app/useLoad";
+import { usePendingApprovals } from "@/lib/agents/team";
+import { CoreOrb } from "../cosmos/CoreOrb";
+import { Bell } from "./Bell";
+import { GlobalSearch } from "./GlobalSearch";
+import { Icon, ICON } from "./icons";
+
+export { Icon };
+
+/** Notes that need a look (v_untagged_or_stale, owner RLS): the Calls badge and System health. Reloads when data changes. */
+export function useAttentionCount() {
+  const q = useLoad(async () => {
+    const r = await sb().from("v_untagged_or_stale").select("note_id", { count: "exact", head: true });
+    if (r.error) throw new Error(r.error.message);
+    return r.count ?? 0;
+  }, []);
+  return q.data;
+}
+
+/** One line of real system status from the latest pipeline log rows (see useSubsystems). */
+export function useSystemStatus() {
+  const subs = useSubsystems();
+  return useMemo(() => {
+    const bad = subs.filter((s) => s.status === "warn" || s.status === "error");
+    if (subs.length === 0) return { level: "offline" as const, label: "Linking…", short: "Linking…", tip: "" };
+    if (!bad.length) return { level: "ok" as const, label: "All systems online", short: "AI online", tip: "" };
+    const tip = bad.map((s) => `${s.name}: ${s.noCredits ? "Gemini free quota used up (resets at midnight Pacific)" : s.note ?? s.status}`).join("\n");
+    return bad.every((s) => s.noCredits)
+      ? { level: "warn" as const, label: "AI paused · quota used", short: "AI paused · quota used", tip }
+      : { level: "warn" as const, label: `${bad.length} degraded`, short: `${bad.length} system${bad.length === 1 ? "" : "s"} degraded`, tip };
+  }, [subs]);
+}
+
+function Sidebar({ onNavigate }: { onNavigate: () => void }) {
+  const path = usePathname() ?? "/";
+  const { snap, setCaptureOpen } = useBrain();
+  const attention = useAttentionCount();
+  const approvals = usePendingApprovals();
+  const status = useSystemStatus();
+  const openItems = useMemo(() => (snap ? queueOf(snap).items.length : null), [snap]);
+  const owner = useOwner();
+  const main: NavItem[] = [
+    { label: "Deck", href: "/", icon: ICON.deck },
+    { label: "Ask", href: "/ask/", icon: ICON.ask },
+  ];
+  const work: NavItem[] = [
+    { label: "Tasks & projects", href: "/tasks/", icon: ICON.tasks, badge: openItems, badgeLabel: "open items: your open tasks plus your open action items from calls" },
+    { label: "Calls", href: "/calls/", icon: ICON.calls, badge: attention, warn: true, badgeLabel: "notes need attention" },
+    { label: "Clients", href: "/clients/", icon: ICON.clients, badge: snap?.clients.length, badgeLabel: "clients" },
+    { label: "Library", href: "/library/", icon: ICON.library, badge: snap ? snap.offers.length + snap.frameworks.length : null, badgeLabel: "frameworks and offers" },
+    { label: "Agents", href: "/agents/", icon: ICON.agents, badge: approvals, warn: true, badgeLabel: "approvals waiting for you" },
+  ];
+  const item = (n: NavItem) => {
+    const active = n.href === "/" ? path === "/" : path.startsWith(n.href.replace(/\/$/, ""));
+    const show = typeof n.badge === "number" && (n.badge > 0 || !n.warn);
+    return (
+      <Link key={n.href} className="nav-a" href={n.href} aria-current={active ? "page" : undefined} onClick={onNavigate}>
+        <Icon d={n.icon} size={16} /><span>{n.label}</span>
+        {show && <span className={`bd${n.warn ? " w" : ""}`}>{n.badge}<span className="sr-only"> {n.badgeLabel}</span></span>}
+      </Link>
+    );
+  };
+  return (
+    <aside className="side">
+      <Link className="brand" href="/" onClick={onNavigate} aria-label="BrainOS, go to the deck">
+        <CoreOrb size={38} />
+        <span>BrainOS</span>
+      </Link>
+      <GlobalSearch onPick={onNavigate} />
+      <nav className="nav-g" aria-label="Pages">
+        {main.map(item)}
+        <span className="nav-l">Work</span>
+        {work.map(item)}
+      </nav>
+      <SideProjects onNavigate={onNavigate} />
+      <button className="hud-btn pri capture-btn" onClick={() => { onNavigate(); setCaptureOpen(true); }} aria-keyshortcuts="c" title="Capture a note (C)">
+        <Icon d={ICON.plus} size={15} />Capture
+      </button>
+      <div className="me">
+        <span className="av" aria-hidden>{(owner?.name ?? "").slice(0, 1)}</span>
+        <div><b>{owner?.name ?? "…"}</b>
+          <button type="button" onClick={() => void sb().auth.signOut()} title={owner?.email ? `Signed in as ${owner.email}` : undefined}>Sign out</button></div>
+        <Link className={`ai${status.level === "ok" ? " ok" : ""}`} href="/logs/" onClick={onNavigate} title={status.tip || "System log"} aria-label={`System status: ${status.label}. Open the system log.`}><i />{status.short.split(" · ")[0].replace(/ systems? /, " ")}</Link>
+      </div>
+    </aside>
+  );
+}
+
+type NavItem = { label: string; href: string; icon: string; badge?: number | null; warn?: boolean; badgeLabel?: string };
+const PJ_COLORS = ["#8b7cff", "#5ad1ff", "#ffb35c", "#5fd39a"];
+
+/** Running projects with finished / all tasks; the four that end soonest. */
+function SideProjects({ onNavigate }: { onNavigate: () => void }) {
+  const q = useLoad(async () => {
+    const r = await sb().from("projects").select("id, name, tasks(status)").neq("status", "done").order("end_date", { nullsFirst: false }).limit(4);
+    if (r.error) throw new Error(r.error.message);
+    return r.data;
+  }, []);
+  if (!q.data?.length) return null;
+  return (
+    <nav className="nav-g" aria-label="Running projects">
+      <span className="nav-l">Projects</span>
+      {q.data.map((p, i) => (
+        <Link key={p.id} className="pj" href={`/tasks/?project=${p.id}`} title={p.name} onClick={onNavigate}>
+          <i style={{ background: PJ_COLORS[i] }} /><span>{p.name}</span>
+          {p.tasks.length > 0 && <small>{p.tasks.filter((t) => t.status === "done").length}/{p.tasks.length}<span className="sr-only"> tasks done</span></small>}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function useNow() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, 1000);
+    return () => { clearTimeout(first); clearInterval(id); };
+  }, []);
+  return now;
+}
+
+function useOwner() {
+  const [who, setWho] = useState<{ name: string; email: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void sb().auth.getSession().then(({ data }) => {
+      const u = data.session?.user;
+      if (!alive || !u) return;
+      setWho({ name: OWNER_NAME, email: u.email ?? "" });
+    });
+    return () => { alive = false; };
+  }, []);
+  return who;
+}
+
+function TopBar({ onMenu }: { onMenu: () => void }) {
+  const now = useNow();
+  const path = usePathname();
+  const { snap } = useBrain();
+  const open = useMemo(() => (snap ? queueOf(snap).items.length : null), [snap]);
+  const status = useSystemStatus();
+  const f = (o: Intl.DateTimeFormatOptions) => (now ? new Intl.DateTimeFormat("en-GB", { timeZone: TZ, ...o }).format(now) : "");
+  return (
+    <header className="top">
+      <button className="ibtn menu-btn" onClick={onMenu} aria-label="Open navigation"><Icon d={ICON.menu} /></button>
+      <Link className={`chipst${status.level === "ok" ? " ok" : ""}`} href="/logs/" title={status.tip || "System log"} aria-label={`System status: ${status.label}. Open the system log.`}>
+        <span className="dotw" style={{ "--c": status.level === "ok" ? "var(--ok)" : status.level === "offline" ? "var(--dim)" : "var(--warn)" } as CSSProperties} />
+        System status · {status.label}
+      </Link>
+      {path === "/" && open !== null && (
+        <Link className="obj" href="/tasks/"><i /><span><b>{open} open task{open === 1 ? "" : "s"}</b> today →</span></Link>
+      )}
+      <div className="clock" aria-label="Belgrade time">
+        <small suppressHydrationWarning>{f({ weekday: "long", day: "numeric", month: "long", year: "numeric" })} · Belgrade</small>
+        <b suppressHydrationWarning>{f({ hour: "2-digit", minute: "2-digit", second: "2-digit" }) || "--:--:--"}</b>
+      </div>
+      <Bell />
+    </header>
+  );
+}
+
+/** Signed-in frame for every page: sidebar (search, nav, projects, capture, owner) + top bar (status, clock, bell). */
+export function AppShell({ children }: { children: ReactNode }) {
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setNavOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
+  return (
+    <div className={`shell${navOpen ? " nav-open" : ""}`}>
+      <Sidebar onNavigate={() => setNavOpen(false)} />
+      {navOpen && <div className="nav-scrim" onClick={() => setNavOpen(false)} aria-hidden />}
+      <div className="shell-col">
+        <TopBar onMenu={() => setNavOpen(true)} />
+        {children}
+      </div>
+    </div>
+  );
+}

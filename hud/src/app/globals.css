@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "../styles/hud.css";
+@import "../styles/app.css";
+@import "../styles/cosmos.css";
+@import "../styles/deck.css";
+@import "../styles/pages.css";
+@import "../styles/agents.css";
+
+/* Tailwind theme = the design tokens (values live in styles/hud.css :root) */
+@theme inline {
+  --color-bg: #05050c;
+  --color-pn: rgba(15, 13, 26, 0.72);
+  --color-pn2: rgba(19, 17, 32, 0.78);
+  --color-ln: rgba(220, 215, 255, 0.1);
+  --color-ln2: rgba(220, 215, 255, 0.18);
+  --color-ac: #8b7cff;
+  --color-ice: #e6e4f3;
+  --color-mu: #a5a2c0;
+  --color-ok: #5fd39a;
+  --color-warn: #f5b14c;
+  --color-err: #ff6b8a;
+  --font-ui: var(--font-inter);
+  --font-display: var(--font-sora);
+  --font-mono: var(--font-jetbrains);
+}
