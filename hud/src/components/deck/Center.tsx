@@ -9,12 +9,13 @@ import { Icon } from "../hud/Header";
 import { HudPanel } from "../hud/HudPanel";
 import { Waveform } from "../hud/fx/Waveform";
 import { useTypewriter } from "../hud/fx/text";
+import { APP_NAME } from "@/lib/config";
 
 /** Deck greeting: name and what the map shows. */
 export function Greeting({ view }: { view: MapView }) {
   return (
     <section className="hello">
-      <h1>Welcome back, {OWNER_NAME}</h1>
+      <h1>Welcome back{OWNER_NAME && `, ${OWNER_NAME}`}</h1>
       <p className="sub">{view === "planetary" ? "Each disc is a note. Drag to spin, click a group to zoom." : "Each star is a note. Drag to turn, click a group to zoom."}</p>
     </section>
   );
@@ -124,7 +125,7 @@ export function Command({ composer = false }: { composer?: boolean }) {
       {!composer && <Waveform active={busy || listening} analyser={analyser} />}
       <form className={`composer${busy ? " busy" : ""}`} onSubmit={(e: FormEvent) => { e.preventDefault(); void ask(q); }} role="search">
         <Icon d={SPARK} size={16} />
-        <label className="sr-only" htmlFor="cmd-q">Ask your BrainOS</label>
+        <label className="sr-only" htmlFor="cmd-q">Ask {APP_NAME}</label>
         <input id="cmd-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask your brain…" autoComplete="off" minLength={3} />
         {micOk && (
           <button type="button" onClick={() => void toggleMic()} aria-label={listening ? "Stop voice input" : "Start voice input"} aria-pressed={listening}><Icon d={MIC} size={17} /></button>

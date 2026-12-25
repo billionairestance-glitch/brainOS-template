@@ -17,6 +17,7 @@ import {
   type Db,
   errorMessage,
   json,
+  loadSettings,
   localDate,
   logEvent,
   normaliseForHash,
@@ -192,6 +193,7 @@ Deno.serve(async (req) => {
 
     const contentHash = await sha256Hex(normaliseForHash(`${title}\n${content}`));
     const occurredAt = payload.occurred_at ? new Date(payload.occurred_at).toISOString() : null;
+    await loadSettings(db);
     const noteDate = localDate(occurredAt ? new Date(occurredAt) : new Date());
 
     // 2) DEDUP: by (origin, external_id) first, then by content hash.

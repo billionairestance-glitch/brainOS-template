@@ -68,7 +68,7 @@ begin
       update public.agents a
          set purpose = d ->> 'purpose',
              jobs = array(select jsonb_array_elements_text(d -> 'jobs')),
-             tools = array(select jsonb_array_elements_text(d -> 'tools'))
+             tools = array(select replace(x, 'BrainOS', public.brain_app_name()) from jsonb_array_elements_text(d -> 'tools') x)
        where a.heads_department_id = v_dept;
     end if;
   end loop;
@@ -83,7 +83,7 @@ begin
     select x.id into v_dept from public.agent_departments x where x.owner_id = v_owner and x.key = s ->> 'dept';
     insert into public.agents (owner_id, name, department_id, home_department_id, origin, purpose, jobs, tools)
     values (v_owner, s ->> 'name', v_dept, v_dept, 'starter', s ->> 'purpose',
-            array(select jsonb_array_elements_text(s -> 'jobs')), array(select jsonb_array_elements_text(s -> 'tools')))
+            array(select jsonb_array_elements_text(s -> 'jobs')), array(select replace(x, 'BrainOS', public.brain_app_name()) from jsonb_array_elements_text(s -> 'tools') x))
     returning id into v_agent;
     update public.agent_permissions p
        set level = case when position(case p.permission when 'read_calls' then 'c' when 'read_library' then 'l' else 'k' end in s ->> 'reads') > 0

@@ -1,5 +1,4 @@
 # Publishes the HUD (Next.js static export in hud/) to GitHub Pages when you run it from the Actions tab.
-# /classic/ only holds a redirect page for old bookmarks (hud/public/classic/index.html).
 name: Deploy web app to GitHub Pages
 
 on:
@@ -37,7 +36,7 @@ jobs:
       - run: npm run lint
       - run: npm run build:pages
         env:
-          # "/second-brain" for a project site; empty for a custom domain / user site
+          # "/your-repo-name" for a project site; empty for a custom domain / user site
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           NEXT_TELEMETRY_DISABLED: "1"
       - uses: actions/upload-pages-artifact@v3

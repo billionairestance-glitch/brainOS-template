@@ -6,6 +6,7 @@ import { fmtDateTime } from "@/lib/app/fmt";
 import { createKey, firstMessage, routineMessage, SERVER_URL, STATUS, statusOf, type Agent, type Team } from "@/lib/agents/team";
 import { Drawer } from "@/components/ui/ui";
 import { ActionCard, Copy, tint, TrapFocus, why } from "./parts";
+import { APP_NAME } from "@/lib/config";
 
 function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: ReactNode }) {
   return (
@@ -65,19 +66,19 @@ export function ConnectDrawer({ team, onClose, onStarter, reload }: { team: Team
             {!key && active.length > 0 && <p className="ag-meta">You have a key ending in {active[0].key_hint}. A key can not be shown again: if you lost it, create another one and revoke the old one below.</p>}
           </Step>
 
-          <Step n={2} title="Add BrainOS to Grok" done={reached}>
+          <Step n={2} title={`Add ${APP_NAME} to Grok`} done={reached}>
             <ol className="ag-do">
               <li>Open the Grok desktop app. Bottom left, next to your profile, press the grid icon <b>Connect apps</b>.</li>
               <li>Scroll to the bottom and press <b>Add a custom connector</b>.</li>
               <li>Fill in the fields below, then press <b>Add plugin</b>.</li>
             </ol>
-            <Field name="Name" value="BrainOS" copy="BrainOS" />
+            <Field name="Name" value={APP_NAME} copy={APP_NAME} />
             <Field name="Type" value="Remote HTTPS"><small>already chosen</small></Field>
             <Field name="Server URL" value={SERVER_URL} copy={SERVER_URL} />
             <Field name="HTTP header, Key" value="Authorization" copy="Authorization" />
             <Field name="HTTP header, Value" value={key ? `Bearer ${key.slice(0, 8)}…${key.slice(-4)}` : "Bearer <your key>"} copy={bearer}><small>{active.length ? "needs a new key" : "create a key first"}</small></Field>
             <p className="ag-meta">Leave Client ID empty. The value is hidden behind dots: it should be long, about 54 dots.</p>
-            <p className={`ag-live${reached ? " ok" : ""}`} role="status"><i aria-hidden />{reached ? "Grok reached BrainOS" : "Waiting for Grok…"}</p>
+            <p className={`ag-live${reached ? " ok" : ""}`} role="status"><i aria-hidden />{reached ? `Grok reached ${APP_NAME}` : "Waiting for Grok…"}</p>
           </Step>
 
           <Step n={3} title="Create your bots" done={connected.length > 0}>
@@ -116,8 +117,8 @@ export function ConnectDrawer({ team, onClose, onStarter, reload }: { team: Team
           <dl>
             <dt>Grok shows a Connect button, or &quot;Couldn&apos;t start sign-in&quot;</dt><dd>The header is missing or wrong. Remove the connector and add it again. The header Key is <code>Authorization</code>, and the Value starts with <code>Bearer</code>, a space, then the key itself, not the key&apos;s name.</dd>
             <dt>It worked before and stopped</dt><dd>Check that the key above is not revoked. A revoked key can&apos;t come back: create a new one and change the header in Grok.</dd>
-            <dt>Grok is connected, but the bot is not on this page</dt><dd>The bot has not called the tool yet. Send it: &quot;Call connect_agent from the BrainOS connector now.&quot;</dd>
-            <dt>Grok asks you to approve each call</dt><dd>That is Grok&apos;s own safety check. Allow the BrainOS tools for that bot. A routine waits up to 30 minutes for your answer.</dd>
+            <dt>Grok is connected, but the bot is not on this page</dt><dd>The bot has not called the tool yet. Send it: &quot;Call connect_agent from the {APP_NAME} connector now.&quot;</dd>
+            <dt>Grok asks you to approve each call</dt><dd>That is Grok&apos;s own safety check. Allow the {APP_NAME} tools for that bot. A routine waits up to 30 minutes for your answer.</dd>
           </dl>
         </details>
       </div>

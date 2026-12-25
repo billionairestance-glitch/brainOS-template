@@ -1,17 +1,15 @@
 "use client";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config";
 import type { Database } from "./database.types";
 
-// Public client configuration (public by design). The publishable key only identifies the
-// project; every read/write is checked by Supabase Auth (your session) + row-level security.
-// Never put a secret / service-role key here.
-export const SUPABASE_URL = "https://your-project-ref.supabase.co";
-export const SUPABASE_PUBLISHABLE_KEY = "your-publishable-key";
+// Your project comes from brain.config.ts. The publishable key only identifies the project; every read/write
+// is checked by Supabase Auth (your session) + row-level security. Never use a secret / service-role key here.
+export { SUPABASE_URL };
 
 let client: SupabaseClient<Database> | null = null;
 export function sb(): SupabaseClient<Database> {
   if (!client) {
-    // Default storage key, so the classic app (/classic/) and the HUD share one sign-in on the same origin.
     client = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       auth: { persistSession: true, autoRefreshToken: true },
     });

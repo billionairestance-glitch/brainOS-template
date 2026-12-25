@@ -1,4 +1,4 @@
-// POST /functions/v1/nightly-update        (pg_cron calls this at 02:00 Europe/Belgrade)
+// POST /functions/v1/nightly-update        (pg_cron calls this at 03:00 in the owner's time zone)
 // Body: { "pass"?: number, "trigger"?: "cron" | "manual", "day"?: "YYYY-MM-DD" }
 //    or { "task": "weekly_review", "trigger"?: ..., "week_end"?: "YYYY-MM-DD" }  (Monday cron)
 // Auth: verify_jwt = false; x-internal-secret (cron) or x-ingest-secret (manual), compared in constant time.
@@ -8,12 +8,12 @@
 //   (a) embeds chunks that have no embedding: one small batch here, the rest via embed-worker
 //       (gte-small is CPU-heavy and Edge Functions have a per-request CPU budget)
 //   (b) auto-tags notes that are untagged or edited since their last tagging (needs GEMINI_API_KEY)
-//   (d) upserts the daily digest row for the day being summarised (yesterday, Belgrade time)
+//   (d) upserts the daily digest row for the day being summarised (yesterday in the owner's time zone)
 // If work remains, it schedules another pass of itself (up to MAX_PASSES).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { tagNote } from "../_shared/autotag.ts";
 import { AiUnavailable, aiConfigured } from "../_shared/ai.ts";
-import { addDays, adminClient, authorize, CORS_HEADERS, errorMessage, json, localDate, logEvent } from "../_shared/core.ts";
+import { addDays, adminClient, authorize, CORS_HEADERS, errorMessage, json, loadSettings, localDate, logEvent } from "../_shared/core.ts";
 import { embedPendingChunks, rebuildNoteChunks, requestEmbeddingRun } from "../_shared/embeddings.ts";
 import { fallbackSummary } from "../_shared/summary.ts";
 import { writeLibrarySummary } from "../_shared/library_ai.ts";
@@ -48,6 +48,7 @@ Deno.serve(async (req) => {
   }
   const pass = Math.max(1, Number(body.pass ?? 1));
   const trigger = body.trigger ?? (who.caller === "internal" ? "cron" : "manual");
+  await loadSettings(db);
   const digestDay = body.day && /^\d{4}-\d{2}-\d{2}$/.test(body.day) ? body.day : addDays(localDate(), -1);
 
   const started = Date.now();

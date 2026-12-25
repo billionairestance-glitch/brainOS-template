@@ -96,7 +96,7 @@ $$;
 revoke all on function public.client_brief_data(uuid, int) from public, anon;
 grant execute on function public.client_brief_data(uuid, int) to authenticated, service_role;
 
--- Everything the weekly review needs for [p_start, p_end] (Belgrade dates, inclusive).
+-- Everything the weekly review needs for [p_start, p_end] (dates in the owner's time zone, inclusive).
 create or replace function public.weekly_review_data(p_start date, p_end date)
 returns jsonb
 language plpgsql
@@ -105,8 +105,8 @@ security invoker
 set search_path = ''
 as $$
 declare
-  v_from timestamptz := (p_start::timestamp)     at time zone 'Europe/Belgrade';
-  v_to   timestamptz := ((p_end + 1)::timestamp) at time zone 'Europe/Belgrade';
+  v_from timestamptz := (p_start::timestamp)     at time zone public.brain_timezone();
+  v_to   timestamptz := ((p_end + 1)::timestamp) at time zone public.brain_timezone();
   v jsonb;
 begin
   with new_notes as (
@@ -180,7 +180,7 @@ $$;
 revoke all on function public.weekly_review_data(date, date) from public, anon;
 grant execute on function public.weekly_review_data(date, date) to authenticated, service_role;
 
--- Weekly review: Mondays 08:00 Europe/Belgrade (06:00 or 07:00 UTC depending on DST; guard picks one).
+-- Weekly review: Mondays 08:00 in the owner's time zone (fires every hour, the guard picks the right one).
 create or replace function private.run_weekly_review(force boolean default false)
 returns bigint
 language plpgsql
@@ -188,7 +188,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not force and extract(hour from (now() at time zone 'Europe/Belgrade')) <> 8 then
+  if not force and (extract(isodow from (now() at time zone public.brain_timezone())) <> 1
+                    or extract(hour from (now() at time zone public.brain_timezone())) <> 8) then
     return null;
   end if;
   return private.invoke_edge_function('weekly-review', jsonb_build_object('trigger', case when force then 'manual' else 'cron' end));
@@ -196,4 +197,4 @@ end;
 $$;
 revoke all on function private.run_weekly_review(boolean) from public, anon, authenticated;
 
-select cron.schedule('second-brain-weekly-review', '0 6,7 * * 1', $$select private.run_weekly_review();$$);
+select cron.schedule('second-brain-weekly-review', '0 * * * *', $$select private.run_weekly_review();$$);

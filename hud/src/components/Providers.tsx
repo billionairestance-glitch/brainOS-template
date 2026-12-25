@@ -1,16 +1,24 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { CONFIGURED } from "@/lib/config";
 import { sb } from "@/lib/supabase";
+import { syncSettings } from "@/lib/syncSettings";
 import { BrainProvider } from "@/lib/brain/BrainProvider";
 import { Toasts } from "./hud/Toasts";
 import { NoteSheet } from "./hud/NoteSheet";
 import { CaptureDrawer } from "./hud/Capture";
 import { Boot } from "./hud/fx/Boot";
 import { AppShell } from "./hud/Header";
+import { SetupScreen } from "./SetupScreen";
+
+/** Without its settings the app can't reach a database, so it explains what to fill in instead. */
+export function Providers({ children }: { children: ReactNode }) {
+  return CONFIGURED ? <AuthGate>{children}</AuthGate> : <div className="hud-root"><SetupScreen /></div>;
+}
 
 /** Auth gate: signed out → /login/. Signed in → BrainProvider (owner-scoped data via RLS). */
-export function Providers({ children }: { children: ReactNode }) {
+function AuthGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"checking" | "in" | "out">("checking");
   const path = usePathname();
   const router = useRouter();
@@ -31,6 +39,10 @@ export function Providers({ children }: { children: ReactNode }) {
     if (state === "out" && !onLogin) router.replace("/login/");
     if (state === "in" && onLogin) router.replace("/");
   }, [state, onLogin, router]);
+
+  useEffect(() => {
+    if (state === "in") void syncSettings();
+  }, [state]);
 
   if (onLogin) return <div className="hud-root">{children}</div>;
   if (state !== "in")

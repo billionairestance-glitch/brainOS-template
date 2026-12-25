@@ -128,7 +128,7 @@ export async function handleMcp(req: Request, o: McpOptions): Promise<Response> 
         return ok({ content: [{ type: "text", text: await tool.run(params.arguments ?? {}, { meta }) }], isError: false });
       } catch (e) {
         if (!(e instanceof ToolError)) o.log?.({ method, tool: tool.name, failed: e instanceof Error ? e.message : String(e) });
-        const text = e instanceof ToolError ? e.message : "BrainOS could not do this right now. Tell your owner.";
+        const text = e instanceof ToolError ? e.message : `${o.name} could not do this right now. Tell your owner.`;
         return ok({ content: [{ type: "text", text }], isError: true });
       }
     }

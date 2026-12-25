@@ -3,6 +3,7 @@ import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { COLORS, headOf, isLead, TOOLS, type Agent, type Department, type Team } from "@/lib/agents/team";
 import { Dialog, tint, why } from "./parts";
+import { APP_NAME } from "@/lib/config";
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const MAX_AGENTS = 10, MAX_DEPARTMENTS = 8;
@@ -92,7 +93,7 @@ export function AgentDialog({ team, agent, open, onClose, onSaved }: { team: Tea
   const teams = team.departments.filter((d) => !isLead(d)), fixed = !!agent && agent.role !== "staff";
   const [f, setF] = useState(() => ({
     name: agent?.name ?? "", dept: agent?.department_id ?? (teams.find((d) => d.id === open) ?? teams[0])?.id ?? "", purpose: agent?.purpose ?? "",
-    jobs: (agent?.jobs ?? []).join("\n"), tools: agent?.tools ?? ["BrainOS"], cadence: agent?.cadence ?? "Daily",
+    jobs: (agent?.jobs ?? []).join("\n"), tools: agent?.tools ?? [APP_NAME], cadence: agent?.cadence ?? "Daily",
   }));
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const set = (o: Partial<typeof f>) => { setF({ ...f, ...o }); setErr(""); };

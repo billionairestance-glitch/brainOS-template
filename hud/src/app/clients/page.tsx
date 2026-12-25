@@ -12,6 +12,7 @@ import { sb } from "@/lib/supabase";
 import { must, useLoad } from "@/lib/app/useLoad";
 import { useClients, type Client } from "@/lib/app/data";
 import { count, fmtDate, plain } from "@/lib/app/fmt";
+import { TZ } from "@/lib/config";
 
 export default function ClientsPage() {
   return <Suspense fallback={<main className="page pg"><Loading /></main>}><Clients /></Suspense>;
@@ -91,7 +92,7 @@ function ClientDetail({ c, clients, apply, brief }: { c: Client; clients: Client
   for (const x of calls) for (const a of x.attendees) if (a.name && snap && !isOwnerAttendee(a, snap.aliases, snap.userEmail)) seen.set(a.name, (seen.get(a.name) ?? 0) + 1);
   const people = [...seen].sort((a, b) => b[1] - a[1]).map(([n]) => n);
   const tasks = snap?.tasks.filter((t) => t.client_id === c.id) ?? [];
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(new Date());
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
   const late = tasks.filter((t) => t.due_date && t.due_date < today).length;
   const live = projects.data?.filter((p) => p.status !== "done") ?? [];
   const last = calls.map((x) => snap?.notes.find((n) => n.id === x.note_id)).find((n) => n?.summary);
@@ -183,7 +184,7 @@ function AppliedFrameworks({ c, apply }: { c: Client; apply: string | null }) {
 }
 
 function ApplyFrameworkForm({ c, first, frameworks, applied, onDone }: { c: Client; first: string | null; frameworks: { id: string; name: string }[]; applied: Applied[]; onDone: (name: string) => void }) {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(new Date());
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
   const [v, setV] = useState({ fw: first ?? "", date: today, notes: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);

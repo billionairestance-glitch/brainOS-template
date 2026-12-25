@@ -3,7 +3,18 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 export type Db = SupabaseClient;
 
-export const TIMEZONE = "Europe/Belgrade";
+/** Name and time zone from public.brain_settings (the app copies them there from hud/brain.config.ts). */
+const settings = { appName: "BrainOS", timeZone: "UTC" };
+let settingsAt = 0;
+/** Call before localDate(). Read again after a minute, so a change needs no redeploy. */
+export async function loadSettings(db: Db): Promise<{ appName: string; timeZone: string }> {
+  if (Date.now() - settingsAt < 60_000) return settings;
+  const { data, error } = await db.from("brain_settings").select("app_name, time_zone").maybeSingle();
+  if (error) throw new Error(`brain_settings could not be read: ${error.message}`);
+  if (data) Object.assign(settings, { appName: data.app_name, timeZone: data.time_zone });
+  settingsAt = Date.now();
+  return settings;
+}
 
 /** Service-role client. Credentials come from the Edge runtime's built-in env, never from code. */
 export function adminClient(): Db {
@@ -105,9 +116,9 @@ export async function logEvent(
   if (error) console.error(`ingest_log insert failed (${event}):`, error.message);
 }
 
-/** YYYY-MM-DD for a moment, in Europe/Belgrade. */
+/** YYYY-MM-DD for a moment, in the owner's time zone (after loadSettings). */
 export function localDate(d: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" })
+  return new Intl.DateTimeFormat("en-CA", { timeZone: settings.timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
     .format(d);
 }
 

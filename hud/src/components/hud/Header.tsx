@@ -7,7 +7,8 @@ import { useBrain } from "@/lib/brain/BrainProvider";
 import { OWNER_NAME, queueOf, TZ, useSubsystems } from "@/lib/brain/hooks";
 import { useLoad } from "@/lib/app/useLoad";
 import { usePendingApprovals } from "@/lib/agents/team";
-import { CoreOrb } from "../cosmos/CoreOrb";
+import { APP_NAME, TZ_LABEL } from "@/lib/config";
+import { Logo } from "./Logo";
 import { Bell } from "./Bell";
 import { GlobalSearch } from "./GlobalSearch";
 import { Icon, ICON } from "./icons";
@@ -69,9 +70,9 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   };
   return (
     <aside className="side">
-      <Link className="brand" href="/" onClick={onNavigate} aria-label="BrainOS, go to the deck">
-        <CoreOrb size={38} />
-        <span>BrainOS</span>
+      <Link className="brand" href="/" onClick={onNavigate} aria-label={`${APP_NAME}, go to the deck`}>
+        <Logo size={38} />
+        <span>{APP_NAME}</span>
       </Link>
       <GlobalSearch onPick={onNavigate} />
       <nav className="nav-g" aria-label="Pages">
@@ -135,7 +136,7 @@ function useOwner() {
     void sb().auth.getSession().then(({ data }) => {
       const u = data.session?.user;
       if (!alive || !u) return;
-      setWho({ name: OWNER_NAME, email: u.email ?? "" });
+      setWho({ name: OWNER_NAME || "Owner", email: u.email ?? "" });
     });
     return () => { alive = false; };
   }, []);
@@ -159,8 +160,8 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
       {path === "/" && open !== null && (
         <Link className="obj" href="/tasks/"><i /><span><b>{open} open task{open === 1 ? "" : "s"}</b> today →</span></Link>
       )}
-      <div className="clock" aria-label="Belgrade time">
-        <small suppressHydrationWarning>{f({ weekday: "long", day: "numeric", month: "long", year: "numeric" })} · Belgrade</small>
+      <div className="clock" aria-label={`${TZ_LABEL} time`}>
+        <small suppressHydrationWarning>{f({ weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {TZ_LABEL}</small>
         <b suppressHydrationWarning>{f({ hour: "2-digit", minute: "2-digit", second: "2-digit" }) || "--:--:--"}</b>
       </div>
       <Bell />

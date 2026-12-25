@@ -1,5 +1,5 @@
 // POST /functions/v1/weekly-review       (the web app's "Run weekly review" button)
-// Body: { "week_end"?: "YYYY-MM-DD" (default: yesterday, Belgrade), "include_ai"?: boolean (default true) }
+// Body: { "week_end"?: "YYYY-MM-DD" (default: yesterday in the owner's time zone), "include_ai"?: boolean (default true) }
 // Auth: verify_jwt = true (gateway) + the owner's session. The Monday cron runs the same review through
 // nightly-update ({"task":"weekly_review"}), which uses the internal secret instead of a user JWT.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

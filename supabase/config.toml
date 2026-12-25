@@ -1,7 +1,7 @@
 # Supabase CLI config for deploying the Edge Functions from this repo:
 #   npx supabase functions deploy --project-ref <your-project-ref> --use-api
 #
-project_id = "your-project-ref"
+project_id = "brainos"
 
 # Frontend functions (called by the web app with the owner's session): the gateway verifies the JWT
 # (verify_jwt = true) and the code also checks that the user is the configured owner.

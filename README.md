@@ -10,8 +10,6 @@ source note. Day-to-day usage is in **[SOP.md](SOP.md)**.
 
 A Next.js (App Router, static export) + TypeScript + Tailwind + `motion` front end, published to
 GitHub Pages at the site root. It is the only app: one sign-in (`/login/`), every page redirects there when signed out.
-Old classic bookmarks (`/classic/#calls`, `#calls:digests`, `#tasks`, `#clients`, `#library`, `#ask`, `#dashboard`) are
-forwarded by a static redirect page (`hud/public/classic/index.html`).
 
 | Page | What it shows (all live from Supabase, owner-only via RLS) |
 |---|---|
@@ -20,7 +18,7 @@ forwarded by a static redirect page (`hud/public/classic/index.html`).
 | `/login/` | Email + password sign-in (same Supabase account) |
 
 - Data layer: `hud/src/lib/brain/` (`snapshot.ts` loads everything in one parallel round; `hooks.ts`, `graph.ts` derive views; `BrainProvider.tsx` holds the Realtime channel on `ingest_log` INSERTs and `tasks` changes).
-- Only the publishable key is in the code (`hud/src/lib/supabase.ts`); never add a secret or service-role key.
+- Only the publishable key is in the code (`hud/brain.config.ts`); never add a secret or service-role key.
 - Machine-secret functions (`auto-tag`, `embed-worker`, `nightly-update`) are never called from the browser.
 - Every animation has a `prefers-reduced-motion` fallback; canvases use one rAF loop, pause when the tab is hidden, DPR ≤ 2.
 - Local: `cd hud && npm ci && npm run dev` (http://localhost:3000). Static test:
@@ -100,7 +98,7 @@ Auth is set per function in `supabase/config.toml`:
 | `nightly-update` | secrets | Re-chunk new/edited notes, start embedding backlog, tag untagged/edited notes, fallback summaries, daily digest; self-continues on backlog. `{"task":"weekly_review"}` runs the Monday review |
 | `embed-worker` | secrets | Embeds pending chunks with gte-small in ~0.9 s batches (Edge per-request CPU limit), re-invoking itself until none are left |
 | `search` | JWT + owner | Meaning + keyword search (gte-small + `hybrid_search`), grouped by note with excerpts; no LLM needed |
-| `ask` | JWT + owner | Hybrid search → Gemini → `{answer, found, citations[]}`; no valid citation ⇒ "Not found in the Second Brain."; AI unavailable ⇒ `503` + matching `sources` |
+| `ask` | JWT + owner | Hybrid search → Gemini → `{answer, found, citations[]}`; no valid citation ⇒ "Not found in your notes."; AI unavailable ⇒ `503` + matching `sources` |
 | `pre-call-brief` | JWT + owner | Client calls, open items, decisions, linked + semantically matched frameworks/offers, optional cited brief |
 | `agents-mcp` | agent key (`Authorization: Bearer`) | Remote MCP server for Grok Bots: 16 tools, 120 requests a minute per key. No tool deletes, publishes, runs SQL, changes permissions or approves. All bots on one key are told apart only by the name they give, so permissions are a guide for honest bots and the limits above are the real protection |
 | `weekly-review` | JWT + owner | 7-day review → `digests` (weekly), with AI summary + priorities (the web app's button) |
@@ -110,7 +108,7 @@ Auth is set per function in `supabase/config.toml`:
 ```bash
 export SB_URL="https://<your-project-ref>.supabase.co/functions/v1"
 export INGEST_SHARED_SECRET="<from your password manager>"
-export PUBLISHABLE_KEY="<sb_publishable_... from hud/src/lib/supabase.ts>"
+export PUBLISHABLE_KEY="<sb_publishable_... from hud/brain.config.ts>"
 export USER_JWT="<your session access token>"   # for search / ask / pre-call-brief / weekly-review
 
 # Capture a call
@@ -144,8 +142,8 @@ curl -X POST "https://<your-project-ref>.supabase.co/rest/v1/rpc/hybrid_search" 
 
 | Job | Cron (UTC) | Effective time | Calls |
 |---|---|---|---|
-| `second-brain-nightly-update` | `0 0,1 * * *` | 02:00 Europe/Belgrade (DST-safe guard) | `private.run_nightly_update()` |
-| `second-brain-weekly-review` | `0 6,7 * * 1` | Monday 08:00 Europe/Belgrade | `private.run_weekly_review()` → `nightly-update` `{"task":"weekly_review"}` |
+| `second-brain-nightly-update` | `0 * * * *` | 03:00 in your time zone (the function lets only that hour through) | `private.run_nightly_update()` |
+| `second-brain-weekly-review` | `0 * * * *` | Monday 08:00 in your time zone | `private.run_weekly_review()` → `nightly-update` `{"task":"weekly_review"}` |
 | `second-brain-embed-backlog` | `*/5 * * * *` | every 5 min, only acts if chunks await embeddings | `public.request_embedding_run()` |
 
 Manual: `select private.run_nightly_update(true);` / `select private.run_weekly_review(true);`
@@ -168,11 +166,10 @@ Names are listed in `supabase/functions/.env.example`; `.env*` files are git-ign
 
 1. Create a Supabase project, apply `supabase/migrations/` in order and create your user under Authentication.
 2. Put your user id in `private.app_settings.owner_user_id`, and the secrets from the table above in Edge Functions → Secrets.
-3. In `hud/src/lib/supabase.ts` set your project URL and publishable key. `/agents/` takes its server address from there.
+3. Fill in `hud/brain.config.ts`: app name, your name, time zone, logo, project URL and publishable key. The app copies the name and time zone to your database when you sign in.
 4. Deploy the functions with your own `--project-ref`, then publish `hud/` (see "Deploying changes").
 5. Open Agents, press **Use the starter team**, then **Connect Grok bots**. The team is not in any migration.
 
-The owner name, time zone and cron guards still need to be set in the code.
 
 ## Repo layout
 

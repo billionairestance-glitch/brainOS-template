@@ -3,11 +3,12 @@ import { useState } from "react";
 import { invoke } from "@/lib/supabase";
 import { useBrain } from "@/lib/brain/BrainProvider";
 import { friendly } from "@/lib/app/fmt";
+import { TZ_LABEL } from "@/lib/config";
 
-/** When the two digest jobs run (pg_cron, Europe/Belgrade). Kept in one place so the labels match the schedule. */
+/** When the two digest jobs run (pg_cron, owner's time zone). Kept in one place so the labels match the schedule. */
 export const DIGEST_SCHEDULE = {
-  weekly: "Weekly review: written automatically every Monday at 08:00 (Belgrade) for the previous 7 days.",
-  daily: "Daily digest: written automatically every night at 02:00 (Belgrade) for the previous day.",
+  weekly: `Weekly review: written automatically every Monday at 08:00 (${TZ_LABEL}) for the previous 7 days.`,
+  daily: `Daily digest: written automatically every night at 03:00 (${TZ_LABEL}) for the previous day.`,
 };
 
 /** Runs the weekly review now (weekly-review function, owner session) and reports the result as a toast. */

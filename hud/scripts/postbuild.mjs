@@ -9,7 +9,7 @@ if (!existsSync("out")) throw new Error("run next build first");
 function flatten(dir) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
-    if (!statSync(p).isDirectory() || name === "_next" || name === "classic") continue;
+    if (!statSync(p).isDirectory() || name === "_next") continue;
     if (name.startsWith("__next.")) {
       for (const f of readdirSync(p)) {
         const src = join(p, f);
@@ -20,5 +20,4 @@ function flatten(dir) {
   }
 }
 flatten("out");
-// /classic/ only holds the redirect page (public/classic/index.html) for old bookmarks; the classic app is gone.
 console.log("postbuild: flattened segment payloads");

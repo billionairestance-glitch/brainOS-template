@@ -5,6 +5,7 @@ import { localDay } from "@/lib/brain/hooks";
 import { friendly } from "@/lib/app/fmt";
 import type { Client } from "@/lib/app/data";
 import { Seg } from "../ui/ui";
+import { APP_NAME } from "@/lib/config";
 
 type Mode = "call" | "note" | "link";
 type Draft = { mode: Mode; date: string; client: string; title: string; url: string; content: string };
@@ -48,7 +49,7 @@ export function CaptureForm({ clients, draft, setDraft, saved, onSaved }: {
     const r = await invoke<{ status?: string; chunks?: number; redactions?: number }>("ingest", body);
     setBusy(false);
     if (!r.ok) { setErr(friendly(r.message)); return; }
-    onSaved({ client: !!body.client, text: r.data.status === "duplicate" ? "Already in your BrainOS, so the duplicate was skipped." : r.data.redactions ? `Saved. ${r.data.redactions} secret(s) were removed first.` : "Saved. It is in your BrainOS now." });
+    onSaved({ client: !!body.client, text: r.data.status === "duplicate" ? `Already in ${APP_NAME}, so the duplicate was skipped.` : r.data.redactions ? `Saved. ${r.data.redactions} secret(s) were removed first.` : "Saved. It is in your BrainOS now." });
   }
   const onKey = (e: KeyboardEvent<HTMLFormElement>) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.currentTarget.requestSubmit(); } };
   const stepOk = (i: number) => !!saved && (i === 0 || (i === 2 && saved.client));

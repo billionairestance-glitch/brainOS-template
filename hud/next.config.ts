@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// Static export for GitHub Pages. PAGES_BASE_PATH is set by the Pages workflow ("/second-brain");
+// Static export for GitHub Pages. PAGES_BASE_PATH is set by the Pages workflow ("/your-repo-name");
 // local dev runs at the root. Cache Components / partial prefetching are not supported with export.
 const basePath = process.env.PAGES_BASE_PATH || "";
 

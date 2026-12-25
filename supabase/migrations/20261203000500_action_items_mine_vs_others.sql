@@ -69,8 +69,8 @@ security invoker
 set search_path = ''
 as $$
 declare
-  v_from timestamptz := (p_day::timestamp)     at time zone 'Europe/Belgrade';
-  v_to   timestamptz := ((p_day + 1)::timestamp) at time zone 'Europe/Belgrade';
+  v_from timestamptz := (p_day::timestamp)     at time zone public.brain_timezone();
+  v_to   timestamptz := ((p_day + 1)::timestamp) at time zone public.brain_timezone();
   v_content jsonb;
   v_summary text;
   v_id uuid;
@@ -152,8 +152,8 @@ security invoker
 set search_path = ''
 as $$
 declare
-  v_from timestamptz := (p_start::timestamp)     at time zone 'Europe/Belgrade';
-  v_to   timestamptz := ((p_end + 1)::timestamp) at time zone 'Europe/Belgrade';
+  v_from timestamptz := (p_start::timestamp)     at time zone public.brain_timezone();
+  v_to   timestamptz := ((p_end + 1)::timestamp) at time zone public.brain_timezone();
   v jsonb;
 begin
   with new_notes as (

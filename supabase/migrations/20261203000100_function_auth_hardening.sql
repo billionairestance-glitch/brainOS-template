@@ -25,7 +25,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not force and extract(hour from (now() at time zone 'Europe/Belgrade')) <> 8 then
+  if not force and (extract(isodow from (now() at time zone public.brain_timezone())) <> 1
+                    or extract(hour from (now() at time zone public.brain_timezone())) <> 8) then
     return null;
   end if;
   return private.invoke_edge_function('nightly-update',

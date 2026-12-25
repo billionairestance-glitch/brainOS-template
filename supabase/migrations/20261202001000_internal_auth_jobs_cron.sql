@@ -61,8 +61,8 @@ security invoker
 set search_path = ''
 as $$
 declare
-  v_from timestamptz := (p_day::timestamp)     at time zone 'Europe/Belgrade';
-  v_to   timestamptz := ((p_day + 1)::timestamp) at time zone 'Europe/Belgrade';
+  v_from timestamptz := (p_day::timestamp)     at time zone public.brain_timezone();
+  v_to   timestamptz := ((p_day + 1)::timestamp) at time zone public.brain_timezone();
   v_content jsonb;
   v_summary text;
   v_id uuid;
@@ -158,9 +158,8 @@ end;
 $$;
 revoke all on function private.invoke_edge_function(text, jsonb, int) from public, anon, authenticated;
 
--- 6) Nightly job at 02:00 Europe/Belgrade. pg_cron runs in UTC and Belgrade has DST
---    (02:00 = 01:00 UTC in winter, 00:00 UTC in summer), so cron fires at both UTC hours
---    and the guard only lets the one that is 02:00 local through.
+-- 6) Nightly job at 03:00 in the owner's time zone. pg_cron runs in UTC, so it fires every hour and the guard
+--    lets the right one through. 03:00, because in many places 02:00 is skipped or repeated when clocks change.
 create or replace function private.run_nightly_update(force boolean default false)
 returns bigint
 language plpgsql
@@ -168,7 +167,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not force and extract(hour from (now() at time zone 'Europe/Belgrade')) <> 2 then
+  if not force and extract(hour from (now() at time zone public.brain_timezone())) <> 3 then
     return null;
   end if;
   return private.invoke_edge_function('nightly-update', jsonb_build_object('pass', 1, 'trigger', case when force then 'manual' else 'cron' end));
@@ -176,4 +175,4 @@ end;
 $$;
 revoke all on function private.run_nightly_update(boolean) from public, anon, authenticated;
 
-select cron.schedule('second-brain-nightly-update', '0 0,1 * * *', $$select private.run_nightly_update();$$);
+select cron.schedule('second-brain-nightly-update', '0 * * * *', $$select private.run_nightly_update();$$);

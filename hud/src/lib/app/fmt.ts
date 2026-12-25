@@ -1,12 +1,12 @@
 import { TZ } from "../brain/hooks";
 
-/** "7 Dec 2026" for a YYYY-MM-DD day or ISO timestamp (days are shown as written; timestamps in Belgrade time). */
+/** "7 Dec 2026" for a YYYY-MM-DD day or ISO timestamp (days are shown as written; timestamps in the owner's time zone). */
 export function fmtDate(d: string | null | undefined) {
   if (!d) return "";
   const day = d.length === 10;
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: day ? "UTC" : TZ }).format(new Date(day ? `${d}T12:00:00Z` : d));
 }
-/** "Mon 7 Dec, 10:00" in Europe/Belgrade */
+/** "Mon 7 Dec, 10:00" in the owner's time zone */
 export function fmtDateTime(iso: string | null | undefined) {
   if (!iso) return "";
   return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));

@@ -4,8 +4,8 @@
 // holds their SHA-256. An unknown, revoked or missing key always gets the same 401. 120 requests a minute per key.
 // What the tools may do: _shared/agent_tools.ts. What the database allows whoever asks: migration agents_rules.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { type AgentDeps, agentTools, INSTRUCTIONS, type KeyInfo } from "../_shared/agent_tools.ts";
-import { adminClient, logEvent, sha256Hex } from "../_shared/core.ts";
+import { type AgentDeps, agentTools, instructions, type KeyInfo } from "../_shared/agent_tools.ts";
+import { adminClient, loadSettings, logEvent, sha256Hex } from "../_shared/core.ts";
 import { handleMcp } from "../_shared/mcp.ts";
 import { hybridSearch } from "../_shared/search.ts";
 
@@ -25,12 +25,13 @@ const ingest: AgentDeps["ingest"] = async (note) => {
   return body.note_id;
 };
 
-Deno.serve((req) => {
+Deno.serve(async (req) => {
   let key: KeyInfo | null = null;
+  const { appName } = await loadSettings(db);
   return handleMcp(req, {
-    name: "BrainOS",
+    name: appName,
     version: "1.0.0",
-    instructions: INSTRUCTIONS,
+    instructions: instructions(appName),
     async authorize(given) {
       if (!given || given.length > 200) return false;
       const { data, error } = await db.rpc("bot_authenticate", { p_key_hash: await sha256Hex(given) });
@@ -41,6 +42,7 @@ Deno.serve((req) => {
     },
     tools: () => agentTools({
       key: key!,
+      appName,
       rpc: async (name, args) => await db.rpc(name, args),
       search: (query, client_id, limit) => hybridSearch(db, query, { client_id, tags: null, date_from: null, date_to: null }, limit),
       ingest,

@@ -3,6 +3,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { Loading, PageHead, Seg } from "@/components/ui/ui";
 import { useBrain } from "@/lib/brain/BrainProvider";
 import { countsOf, detailNote, fmtWhen, useSubsystems, type Subsystem } from "@/lib/brain/hooks";
+import { TZ_LABEL } from "@/lib/config";
 
 type Lv = "all" | "info" | "warn" | "error";
 const PIPE: [string, string][] = [["ingest", "Save"], ["embed", "Embed"], ["autotag", "Auto-tag"], ["weekly", "Weekly review"], ["ask", "Ask"]];
@@ -46,8 +47,8 @@ export default function LogsPage() {
             <div className="prog"><i style={{ width: `${pct}%` }} /></div>
           </div>
           <div className="card rise" style={{ "--i": 3 } as CSSProperties}>
-            <div className="card-h"><span className="lbl">Schedule</span><span className="muted">Belgrade time</span></div>
-            <p className="kvl"><span>Nightly run</span><b>02:00</b></p>
+            <div className="card-h"><span className="lbl">Schedule</span><span className="muted">{TZ_LABEL} time</span></div>
+            <p className="kvl"><span>Nightly run</span><b>03:00</b></p>
             <p className="kvl"><span>Weekly review</span><b>Mon 08:00</b></p>
             <p className="kvl"><span>Last run</span><b>{last ? fmtWhen(last) : "Not in the latest log"}</b></p>
           </div>

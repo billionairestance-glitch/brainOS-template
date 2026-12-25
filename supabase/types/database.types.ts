@@ -573,6 +573,28 @@ export type Database = {
           },
         ]
       }
+      brain_settings: {
+        Row: {
+          app_name: string
+          id: boolean
+          time_zone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_name?: string
+          id?: boolean
+          time_zone?: string
+          updated_at?: string
+        }
+        Update: {
+          app_name?: string
+          id?: boolean
+          time_zone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       calls: {
         Row: {
           action_items: NonNullable<Json>
@@ -1918,6 +1940,12 @@ export type Database = {
           p_trigger?: string
         }
         Returns: Json
+      }
+      brain_app_name: { Args: never; Returns: string }
+      brain_timezone: { Args: never; Returns: string }
+      save_brain_settings: {
+        Args: { p_app_name: string; p_time_zone: string }
+        Returns: undefined
       }
       client_brief_data: {
         Args: { p_calls?: number; p_client_id: string }

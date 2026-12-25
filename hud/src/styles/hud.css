@@ -242,7 +242,17 @@ button { font: inherit; color: inherit; }
 /* sign in */
 .login { display: grid; place-items: center; min-height: 100vh; padding: 20px; }
 .login form { width: min(440px, 100%); display: flex; flex-direction: column; gap: 16px; }
-.login .core-orb { align-self: center; }
+.login .core-orb, .login .logo-img { align-self: center; }
+.logo-img { flex: none; object-fit: contain; border-radius: 22%; }
+.setup > section { width: min(520px, 100%); display: flex; flex-direction: column; gap: 18px; }
+.setup code { font-size: 13px; color: #fff; overflow-wrap: anywhere; }
+.setup a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.setup-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.setup-list li { display: flex; gap: 12px; align-items: baseline; }
+.setup-list li > span { width: 1em; color: var(--warn); }
+.setup-list li.ok > span { color: var(--ok); }
+.setup-list small { display: block; margin-top: 2px; font-size: 13px; color: var(--mu); }
+.setup-steps { list-style: decimal; margin: 0; padding: 16px 0 0 20px; border-top: 1px solid var(--ln); display: grid; gap: 8px; line-height: 1.5; color: var(--mu); }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--mu); }
 
 .mobile-map { display: none; }

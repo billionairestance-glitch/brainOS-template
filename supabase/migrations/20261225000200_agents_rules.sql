@@ -101,7 +101,7 @@ begin
     insert into public.agents (owner_id, slug, name, department_id, home_department_id, role, origin, purpose, jobs, tools)
     values (new.owner_id, private.agent_slug(new.owner_id, 'COO'), 'COO', new.id, new.id, 'coo', 'starter',
             'Runs the company day to day: sets each department''s priorities, checks their work, and opens new departments when they''re needed.',
-            array['Run the company day', 'Open new departments', 'Bring you decisions'], array['BrainOS']);
+            array['Run the company day', 'Open new departments', 'Bring you decisions'], array[public.brain_app_name()]);
     return null;
   end if;
   v_lead := private.ensure_leadership(new.owner_id);
@@ -111,7 +111,7 @@ begin
           case when new.created_by_agent_id is not null then 'bot' when new.is_core then 'starter' else 'me' end,
           new.created_by_agent_id, new.reason, new.created_by_agent_id is not null,
           'Runs ' || new.name || ' and hires new agents into it.',
-          array['Run ' || new.name, 'Create ' || new.name || ' agents'], array['BrainOS']);
+          array['Run ' || new.name, 'Create ' || new.name || ' agents'], array[public.brain_app_name()]);
   return null;
 end;
 $$;
@@ -279,7 +279,7 @@ begin
       ('any',   'read_calls',         'Read calls and transcripts',         v_read,  50),
       ('any',   'read_library',       'Read the library',                   'allow', 51),
       ('any',   'read_clients',       'Read client records',                v_read,  52),
-      ('any',   'write_notes',        'Write notes to BrainOS',    'allow', 53),
+      ('any',   'write_notes',        'Write notes to ' || public.brain_app_name(), 'allow', 53),
       ('any',   'change_clients',     'Change client records',              'none',  54)
     ) p(role, permission, label, level, position)
    where p.role in (new.role, 'any')

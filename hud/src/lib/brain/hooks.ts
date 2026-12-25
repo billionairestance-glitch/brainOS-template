@@ -1,13 +1,12 @@
 "use client";
 import { useCallback, useMemo, useState } from "react";
+import { OWNER_NAME, TZ } from "../config";
 import { sb } from "../supabase";
 import { useBrain } from "./BrainProvider";
 import type { Attendee, LogRow, Snapshot } from "./snapshot";
 
-export const TZ = "Europe/Belgrade";
-/** How the app addresses its owner (greeting, owner pill). */
-export const OWNER_NAME = "Owner";
-/** YYYY-MM-DD in Europe/Belgrade */
+export { OWNER_NAME, TZ };
+/** YYYY-MM-DD in the owner's time zone */
 export function localDay(d = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }

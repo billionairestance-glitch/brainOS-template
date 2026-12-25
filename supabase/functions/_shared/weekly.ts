@@ -3,7 +3,7 @@
 // Summarises the 7 days ending week_end: new notes, open action items (mine vs others), clients touched,
 // and untagged / unembedded / low-quality notes to fix. Upserts a 'weekly' row into digests (idempotent).
 import { aiConfigured, aiJson } from "./ai.ts";
-import { addDays, type Db, errorMessage, localDate, logEvent } from "./core.ts";
+import { addDays, type Db, errorMessage, loadSettings, localDate, logEvent } from "./core.ts";
 
 const AI_SYSTEM = `You write a consultant's weekly review from the JSON data provided (their own knowledge base stats).
 Return: summary = 3-5 plain sentences on what happened this week; priorities = up to 5 concrete next actions
@@ -19,6 +19,7 @@ export interface WeeklyOptions {
 
 /** `db` runs the queries (user-scoped or service role); `admin` writes the audit log. */
 export async function runWeeklyReview(db: Db, admin: Db, opts: WeeklyOptions, caller: string) {
+  await loadSettings(admin);
   const end = opts.week_end && /^\d{4}-\d{2}-\d{2}$/.test(opts.week_end) ? opts.week_end : addDays(localDate(), -1);
   const start = addDays(end, -6);
 

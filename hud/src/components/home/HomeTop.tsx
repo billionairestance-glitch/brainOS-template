@@ -10,6 +10,7 @@ import { Drawer } from "../ui/ui";
 import { ScheduleForm } from "../calls/ScheduleForm";
 import { DIGEST_SCHEDULE, useRunWeeklyReview } from "../calls/weekly";
 import { Icon } from "../hud/Header";
+import { TZ_LABEL } from "@/lib/config";
 
 const QC = {
   capture: "M12 5v14M5 12h14",
@@ -60,7 +61,7 @@ export function NextCallCard() {
           <div>
             <h3 className="nc-title">{next.title}</h3>
             <div className="meta">
-              <span>{fmtDateTime(next.starts_at)} (Belgrade)</span>
+              <span>{fmtDateTime(next.starts_at)} ({TZ_LABEL})</span>
               {next.duration_min ? <span>{next.duration_min} min</span> : null}
               {next.client ? <Link className="linkish" href={`/clients/?id=${next.client.id}`}>{next.client.name}</Link> : <span>No client linked</span>}
             </div>

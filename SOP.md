@@ -22,9 +22,9 @@ The curl examples below are for automation and other tools.
 | # | When | What you do | What runs |
 |---|------|-------------|-----------|
 | 1 | After every call | Send the transcript/notes to `ingest` (or let a webhook do it) | Secret scan → dedup → note → chunks → embeddings → AI tags |
-| 2 | Every night 02:00 (Belgrade) | Nothing. It's automatic | `nightly-update`: embeds, tags, re-embeds edits, writes a daily digest |
+| 2 | Every night 03:00, your time | Nothing. It's automatic | `nightly-update`: embeds, tags, re-embeds edits, writes a daily digest |
 | 3 | Continuously | Glance at tags; fix what's wrong | Source + date tags by code, topic tags by AI |
-| 4 | Monday 08:00 (Belgrade) | Read the weekly digest, fix flagged notes | `weekly-review` + `v_untagged_or_stale` |
+| 4 | Monday 08:00, your time | Read the weekly digest, fix flagged notes | `weekly-review` + `v_untagged_or_stale` |
 | 5 | Before a client call | Pull a brief | `pre-call-brief` (+ `ask` for specific questions) |
 
 **Base URL:** `https://<your-project-ref>.supabase.co/functions/v1`
@@ -88,7 +88,7 @@ Invoke-RestMethod -Method Post -Uri "$env:SB_URL/ingest" -ContentType "applicati
 | `external_id` | no | The source system's id. **Send it whenever you have one**: re-sending the same id with changed content *updates* the note instead of duplicating it |
 | `client` | no | Client UUID, name or company. Unknown names are auto-created as `lead` (logged as `client_created`; review them) |
 | `url` | no | Link back to the original (recording, Notion page, doc) |
-| `occurred_at` | no | ISO time; sets the note date (Belgrade calendar day) |
+| `occurred_at` | no | ISO time; sets the note date (calendar day in your time zone) |
 
 **What happens**
 1. **Secret scanner** redacts API keys, tokens, passwords, private keys, credentials in URLs and
@@ -134,8 +134,8 @@ Adapters live in `supabase/functions/_shared/adapters.ts`:
 
 ## 2. Nightly AI update (automatic)
 
-`pg_cron` job **`second-brain-nightly-update`** calls `nightly-update` at **02:00 Europe/Belgrade**
-(it fires at 00:00 and 01:00 UTC and a guard picks the one that is 02:00 local, so DST is handled).
+`pg_cron` job **`second-brain-nightly-update`** calls `nightly-update` at **03:00 in your time zone**
+(it fires every hour and a guard picks the right one, so clock changes are handled).
 
 Each run, idempotent and safe to repeat:
 - re-chunks and re-embeds notes that are new or whose title/body changed since their last embedding
@@ -195,7 +195,7 @@ curl -X POST "$SB_URL/auto-tag" -H "x-ingest-secret: $INGEST_SHARED_SECRET" -H "
 
 ## 4. Weekly review
 
-`pg_cron` job **`second-brain-weekly-review`** runs the weekly review **Mondays 08:00 Europe/Belgrade**
+`pg_cron` job **`second-brain-weekly-review`** runs the weekly review **Mondays 08:00 in your time zone**
 (through `nightly-update` with `{"task":"weekly_review"}`, because `weekly-review` itself only accepts your
 signed-in session) and saves a `weekly` digest: new notes, clients touched, **your** open + overdue action
 items, items owned by others (listed separately), notes needing attention, secrets redacted, errors, plus a
@@ -259,7 +259,7 @@ curl -X POST "$SB_URL/ask" \
 
 `ask` answers **only** from your notes and returns `citations: [{ref, note_id, title, source_type, url, date}]`.
 If the notes don't support an answer (or the model cites nothing valid) you get exactly
-**"Not found in the Second Brain."** Optional filters: `client_id`, `tags`, `date_from`, `date_to`, `match_count`.
+**"Not found in your notes."** Optional filters: `client_id`, `tags`, `date_from`, `date_to`, `match_count`.
 If the AI is unavailable (free quota used up, bad key) you get `503` with a `reason` and the matching notes in
 `sources`, so you can still open them.
 

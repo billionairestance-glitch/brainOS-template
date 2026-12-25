@@ -8,6 +8,7 @@ import { INDEX_REASONS, REASON_LABEL, type AttentionRow } from "@/components/cal
 import { fmtDate, friendly } from "./fmt";
 import { must, useLoad } from "./useLoad";
 import { useAgentTick } from "../agents/live";
+import { APP_NAME, dayStart } from "../config";
 
 export type NoticeKind = "call" | "digest" | "note" | "task" | "project" | "idea" | "system" | "approval" | "agent";
 /** `id` changes when there is something new to say about the same thing (new due date, digest rewritten), which makes it unread again. */
@@ -15,8 +16,8 @@ export type Notice = { id: string; kind: NoticeKind; title: string; body: string
 
 const DAY = 86400e3;
 const JOB: Record<string, string> = { ingest: "Adding notes", autotag: "Auto-tagging", embed: "Indexing", ask: "Ask", nightly: "The nightly update", weekly: "The weekly review" };
-/** Start of a day in Belgrade (winter time; an hour off in summer, which only affects the "x ago" label). */
-const startOf = (day: string, plus = 0) => new Date(Date.parse(`${day}T00:00:00+01:00`) + plus * DAY).toISOString();
+/** Start of a day in the owner's time zone. */
+const startOf = (day: string, plus = 0) => new Date(dayStart(day) + plus * DAY).toISOString();
 
 type Match = { id: string; kind: "framework" | "offer"; name: string; similarity: number };
 /** Weaker matches than this are only listed in the client's pre-call brief. */
@@ -160,7 +161,7 @@ async function teamNotices(): Promise<Notice[]> {
   }
   joined.sort((a, b) => b.first_connected_at!.localeCompare(a.first_connected_at!));
   if (joined.length > 3) out.push({ id: `joined:${joined[0].id}`, kind: "agent", title: `${joined.length} bots connected`, body: joined.map((a) => a.name).join(", "), at: joined[0].first_connected_at!, href: "/agents/" });
-  else for (const a of joined) out.push({ id: `joined:${a.id}`, kind: "agent", title: `${a.name} connected`, body: "Its bot has reached BrainOS for the first time.", at: a.first_connected_at!, href: `/agents/?id=${a.id}` });
+  else for (const a of joined) out.push({ id: `joined:${a.id}`, kind: "agent", title: `${a.name} connected`, body: `Its bot has reached ${APP_NAME} for the first time.`, at: a.first_connected_at!, href: `/agents/?id=${a.id}` });
   return out;
 }
 

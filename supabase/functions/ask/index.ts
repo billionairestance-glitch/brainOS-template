@@ -5,7 +5,7 @@
 // Returns: { answer, found, citations: [{ref, note_id, title, source_type, url, date}], retrieved, model }
 //
 // Answers ONLY from retrieved notes. Every claim must cite [n]. If nothing supports an answer,
-// or the model produced no valid citation, the answer is "Not found in the Second Brain."
+// or the model produced no valid citation, the answer is "Not found in your notes."
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AiRefusal, AiUnavailable, aiConfigured, aiJson } from "../_shared/ai.ts";
 import { adminClient, authorizeOwner, CORS_HEADERS, errorMessage, json, logEvent } from "../_shared/core.ts";
@@ -19,7 +19,7 @@ import {
   toCitation,
 } from "../_shared/search.ts";
 
-export const NOT_FOUND = "Not found in the Second Brain.";
+export const NOT_FOUND = "Not found in your notes.";
 
 const SYSTEM = `You answer questions for a consultant using ONLY their "Second Brain": the notes given in <source> blocks.
 
