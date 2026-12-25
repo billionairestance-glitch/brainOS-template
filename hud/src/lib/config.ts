@@ -25,6 +25,13 @@ export const PROJECT_REF = /^https:\/\/([a-z0-9]+)\.supabase\.co$/.exec(SUPABASE
 const dash = `https://supabase.com/dashboard/project/${PROJECT_REF ?? "_"}`;
 export const DASHBOARD = { secrets: `${dash}/functions/secrets`, users: `${dash}/auth/users` };
 
+/** Commands shown during setup. The version is fixed: a new major version of the tool may change what they mean. */
+const ref = PROJECT_REF ?? "<your-project-ref>";
+export const CLI = {
+  database: ["npx supabase@3 login", `npx supabase@3 link --project-ref ${ref}`, "npx supabase@3 db push --remote"],
+  functions: `npx supabase@3 functions deploy --remote=${ref} --use-api`,
+};
+
 /** Secret keys give full access to the database, so the app refuses to start with one. */
 function isSecretKey(key: string) {
   if (/^sb_secret_/i.test(key)) return true;

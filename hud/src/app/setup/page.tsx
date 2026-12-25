@@ -3,10 +3,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Copy, Field, Step } from "@/components/agents/parts";
 import { ExtLink, Loading, PageHead } from "@/components/ui/ui";
-import { APP_NAME, DASHBOARD, PROJECT_REF, SUPABASE_URL, TZ_LABEL } from "@/lib/config";
+import { APP_NAME, CLI, DASHBOARD, SUPABASE_URL, TZ_LABEL } from "@/lib/config";
 import { checkSetup, openSteps, useSetup } from "@/lib/setup";
 
-const DEPLOY = `npx supabase functions deploy --project-ref ${PROJECT_REF ?? "<your-project-ref>"} --use-api`;
 const newPassword = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 /** Where every secret goes: straight into Supabase, never into this app. */
@@ -48,7 +47,7 @@ export default function SetupPage() {
                 {s.functions ? <p>They answer.</p> : (
                   <>
                     <p>These do the work behind the app: saving, searching and answering. In the folder of this app, run:</p>
-                    <div className="ag-key"><code>{DEPLOY}</code><Copy text={DEPLOY} name="Copy the command">Copy</Copy></div>
+                    <div className="ag-key"><code>{CLI.functions}</code><Copy text={CLI.functions} name="Copy the command">Copy</Copy></div>
                     {s.functions === null && <Problem>The functions could not be checked. Try again in a minute, and look at the logs in Supabase if it stays like this.</Problem>}
                   </>
                 )}

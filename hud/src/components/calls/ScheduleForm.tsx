@@ -10,7 +10,7 @@ const toLocalInput = (iso: string) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-/** Create / edit a scheduled call (same row shape as the classic app). */
+/** Create / edit a scheduled call. */
 export function ScheduleForm({ call, clients, onDone }: { call: Scheduled | null; clients: Client[]; onDone: () => void }) {
   const [v, setV] = useState({
     title: call?.title ?? "",

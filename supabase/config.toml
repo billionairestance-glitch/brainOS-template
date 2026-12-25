@@ -1,5 +1,5 @@
 # Supabase CLI config for deploying the Edge Functions from this repo:
-#   npx supabase functions deploy --project-ref <your-project-ref> --use-api
+#   npx supabase@3 functions deploy --remote=<your-project-ref> --use-api
 #
 project_id = "brainos"
 

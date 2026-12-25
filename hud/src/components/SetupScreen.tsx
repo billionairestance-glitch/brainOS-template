@@ -1,5 +1,5 @@
 "use client";
-import { APP_NAME, CHECKS, PROJECT_REF, SECRET_KEY_USED } from "@/lib/config";
+import { APP_NAME, CHECKS, CLI, SECRET_KEY_USED } from "@/lib/config";
 import { sb } from "@/lib/supabase";
 import { Logo } from "./hud/Logo";
 
@@ -41,7 +41,7 @@ export function InstallDatabase() {
   return (
     <>
       <p className="muted" style={{ margin: 0 }}>The project answers, but its database is still empty. In the folder of this app, run:</p>
-      <pre className="setup-cmd">{`npx supabase login\nnpx supabase link --project-ref ${PROJECT_REF ?? "<your-project-ref>"}\nnpx supabase db push`}</pre>
+      <pre className="setup-cmd">{CLI.database.join("\n")}</pre>
       <p className="muted" style={{ margin: 0 }}>Then reload this page.</p>
     </>
   );

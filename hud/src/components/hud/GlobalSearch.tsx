@@ -5,7 +5,7 @@ import { runSearch, type SearchResult } from "@/lib/brain/ask";
 import { fmtDate, friendly, typeLabel } from "@/lib/app/fmt";
 import { Badge } from "../ui/ui";
 
-/** Sidebar search (Ctrl/⌘ + K): meaning + keywords via the `search` function (same request as the classic app). */
+/** Sidebar search (Ctrl/⌘ + K): meaning + keywords via the `search` function. */
 export function GlobalSearch({ onPick }: { onPick?: () => void }) {
   const { openNote, snap } = useBrain();
   const [q, setQ] = useState("");

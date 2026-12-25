@@ -137,7 +137,7 @@ export default function LibraryPage() {
 
 /**
  * Add/edit goes through ingest (secret scan, chunks, embeddings). Edits re-ingest with the item's existing
- * origin + external_id so the same note/row is updated in place. Same body as the classic app.
+ * origin + external_id so the same note/row is updated in place.
  */
 function LibraryForm({ kind, item, offers, onDone }: { kind: Kind; item: Fw | Of | null; offers: Of[]; onDone: (m: string) => void }) {
   const isFw = kind === "framework";

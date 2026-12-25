@@ -1,6 +1,5 @@
-# Second Brain: Standard Operating Procedure
+# Daily use
 
-Your consulting knowledge base on Supabase (your own project).
 Everything from client work goes in one place, gets tagged and embedded automatically, and can be
 searched by meaning. Every AI answer links back to the note it came from.
 
@@ -12,9 +11,9 @@ searched by meaning. Every AI answer links back to the note it came from.
 
 ## The easy way: the web app
 
-Open the Second Brain site (GitHub Pages URL in README.md) and sign in. Everything below can be done in the app:
-**Capture** in the header (step 1), **Calls** (digests, needs attention: steps 2–4), **Tasks & projects**,
-**Clients → Pre-call brief** (step 5), the header search, and **Ask**.
+Open your site and sign in. Everything below can be done in the app:
+**Capture** in the menu (step 1), **Calls** (digests, needs attention: steps 2–4), **Tasks & projects**,
+**Clients → Pre-call brief** (step 5), the search in the menu, and **Ask**.
 The curl examples below are for automation and other tools.
 
 ## The routine at a glance
@@ -45,9 +44,9 @@ $env:INGEST_SHARED_SECRET = Read-Host "Ingest secret"   # typed, not stored
 
 ## 1. Capture after every call → `ingest`
 
-> In the web app: **Calls & notes → Record a note** (calls and meetings only; frameworks/offers are added in **Library**).
-> Plan upcoming calls under **Calls & notes → Upcoming**; the recording links itself when it arrives. Your action items
-> from calls appear in **Projects & tasks**; the Timeline shows projects as a Gantt chart, click one to see its tasks.
+> In the web app: press **Capture** (or the C key). Frameworks and offers are added in **Library**. Plan upcoming calls
+> under **Calls → Upcoming**; the recording links itself when it arrives. Your action items from calls appear in
+> **Tasks & projects**, and the Deck shows your projects on a timeline.
 
 Send anything worth remembering: call transcripts, meeting notes, frameworks, offers, docs.
 
@@ -224,7 +223,7 @@ short AI summary with up to 5 priorities.
    ```
 4. Review auto-created clients (`select * from clients where notes like 'Auto-created%'`).
 
-Run it any time: `select private.run_weekly_review(true);`, or the **Run weekly review** button on the Dashboard.
+Run it any time: `select private.run_weekly_review(true);`, or the **Run weekly review** button under Calls → Digests.
 
 **Mine vs others.** An open item is *mine* when its owner matches a row in `public.owner_aliases`
 (default: `me`; matching ignores case), or an attendee of that call
@@ -312,6 +311,17 @@ If the AI is unavailable (free quota used up, bad key) you get `503` with a `rea
 
 ---
 
+## Delete something
+
+The app has no delete button yet. In Supabase, open **Table Editor**:
+
+- **A note or call:** delete its row in `sources`. Its note, call and search data go with it. Tasks made from it stay: delete those in `tasks`.
+- **A client:** delete the row in `clients`. Notes, calls and tasks stay, without a client.
+
+This can't be undone.
+
+---
+
 ## Troubleshooting
 
 | Symptom | Check |
@@ -325,8 +335,4 @@ If the AI is unavailable (free quota used up, bad key) you get `503` with a `rea
 | Notes not tagged / embedded | `select * from ingest_log where level <> 'info' order by created_at desc;` |
 | Cron didn't fire | `select * from cron.job_run_details order by start_time desc limit 10;` and `select * from net._http_response order by created desc limit 10;` |
 
-## Where things live
-
-- Migrations: `supabase/migrations/` · Edge Functions: `supabase/functions/` (shared code in `_shared/`)
-- Secret **names**: `supabase/functions/.env.example` (never commit values; `.env*` is git-ignored)
-- Vault: `internal_cron_secret` (generated, never displayed)
+Tables, functions, schedules and where secrets live: [Technical reference](reference.md).
