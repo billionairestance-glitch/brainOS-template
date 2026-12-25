@@ -137,6 +137,8 @@ button { font: inherit; color: inherit; }
   .menu-btn { display: flex; }
   .top { padding: 10px 14px; gap: 10px; }
 }
+/* phones show the time themselves; without the clock the bell stays on the first line */
+@media (max-width: 520px) { .top .clock { display: none; } .top > :last-child { margin-left: auto; } .top .obj { order: 1; margin-left: 0; } }
 
 /* ---------- panel ---------- */
 .hud-panel { position: relative; background: linear-gradient(180deg, var(--pn2), var(--pn)); border: 1px solid var(--ln); border-radius: 14px; padding: 18px 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); }

@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({ hop: hop + 1 }),
         }).then((res) => res.body?.cancel()).catch((e) => console.error("embed-worker hand-off failed:", errorMessage(e))),
       );
-    } else if (!r.remaining && hop > 0) {
+    } else if (!r.remaining && r.embedded > 0) {
       await logEvent(db, "info", "embedding_backlog_cleared", { hops: hop + 1 });
     }
 

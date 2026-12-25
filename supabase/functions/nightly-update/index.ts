@@ -131,6 +131,9 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Logged on its own as well: a night that works again ends an earlier auto-tag warning.
+  if (stats.tagged_notes) await logEvent(db, "info", "autotag_run", { tagged: stats.tagged_notes, failed: stats.errors.filter((e) => e.step === "autotag").length });
+
   // (e) safety net: any note still without a summary (e.g. inserted outside ingest) gets a fallback one
   try {
     const { data, error } = await db.from("notes").select("id, title, body").is("summary", null).limit(200);

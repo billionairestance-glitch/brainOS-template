@@ -362,7 +362,9 @@ Deno.serve(async (req) => {
     const deferTagging = params.get("defer_tagging") === "true" || !aiConfigured();
     if (!deferTagging) {
       EdgeRuntime.waitUntil(
-        tagNote(db, noteId).catch((e) =>
+        tagNote(db, noteId).then(() =>
+          logEvent(db, "info", "autotag_run", { tagged: 1, failed: 0 }, { source_id: sourceId })
+        ).catch((e) =>
           logEvent(db, "error", "autotag_failed", { note_id: noteId, error: errorMessage(e) }, { source_id: sourceId })
         ),
       );
