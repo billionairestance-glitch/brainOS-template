@@ -20,6 +20,11 @@ export const TZ = validZone(zone) ? zone : "UTC";
 /** "Belgrade" for "Europe/Belgrade", "New York" for "America/New_York" */
 export const TZ_LABEL = TZ.split("/").pop()!.replace(/_/g, " ");
 
+/** "abcdefghijklmnop" for https://abcdefghijklmnop.supabase.co; null for a custom or local address */
+export const PROJECT_REF = /^https:\/\/([a-z0-9]+)\.supabase\.co$/.exec(SUPABASE_URL)?.[1] ?? null;
+const dash = `https://supabase.com/dashboard/project/${PROJECT_REF ?? "_"}`;
+export const DASHBOARD = { secrets: `${dash}/functions/secrets`, users: `${dash}/auth/users` };
+
 /** Secret keys give full access to the database, so the app refuses to start with one. */
 function isSecretKey(key: string) {
   if (/^sb_secret_/i.test(key)) return true;

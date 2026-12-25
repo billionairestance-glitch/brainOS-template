@@ -1,5 +1,6 @@
 -- 6. Scheduled jobs: pg_cron -> pg_net -> Edge Functions, signed with the generated password.
--- They need the Vault secret 'project_url' (added during setup) and stop with a clear error until it exists.
+-- The address comes from brain_settings, which the app fills in when the owner signs in. Until then they stop with a
+-- clear error, so a copy can never call somebody else's project.
 
 -- Edge Functions compare a digest, so the password itself never leaves the database.
 create or replace function public.internal_secret_digest()
@@ -49,10 +50,13 @@ declare
   v_secret text;
   v_req bigint;
 begin
-  select decrypted_secret into v_base   from vault.decrypted_secrets where name = 'project_url';
+  select b.project_url into v_base from public.brain_settings b where b.id;
   select decrypted_secret into v_secret from vault.decrypted_secrets where name = 'internal_cron_secret';
-  if v_base is null or v_secret is null then
-    raise exception 'Vault secrets project_url / internal_cron_secret are missing';
+  if coalesce(v_base, '') = '' then
+    raise exception 'The project address is missing: fill in hud/brain.config.ts and sign in to the app once';
+  end if;
+  if v_secret is null then
+    raise exception 'The Vault secret internal_cron_secret is missing';
   end if;
   select net.http_post(
     url := v_base || '/functions/v1/' || fn,

@@ -6,6 +6,7 @@ export const ICON = {
   library: "M5 4h5v16H5zM14 4l5 1-3 15-5-1z",
   agents: "M12 4v3M7 7h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM9.5 13h.01M14.5 13h.01M2 12v3M22 12v3",
   ask: "M4 5h16v11H9l-5 4z",
+  setup: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1",
   plus: "M12 5v14M5 12h14",
   bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0",
   menu: "M4 6h16M4 12h16M4 18h16",

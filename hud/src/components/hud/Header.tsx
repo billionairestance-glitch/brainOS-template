@@ -6,6 +6,7 @@ import { sb } from "@/lib/supabase";
 import { useBrain } from "@/lib/brain/BrainProvider";
 import { OWNER_NAME, queueOf, TZ, useSubsystems } from "@/lib/brain/hooks";
 import { useLoad } from "@/lib/app/useLoad";
+import { openSteps, useSetup } from "@/lib/setup";
 import { usePendingApprovals } from "@/lib/agents/team";
 import { APP_NAME, TZ_LABEL } from "@/lib/config";
 import { Logo } from "./Logo";
@@ -47,6 +48,8 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const status = useSystemStatus();
   const openItems = useMemo(() => (snap ? queueOf(snap).items.length : null), [snap]);
   const owner = useOwner();
+  const { setup } = useSetup();
+  const toSetUp = setup ? openSteps(setup) : 0;
   const main: NavItem[] = [
     { label: "Deck", href: "/", icon: ICON.deck },
     { label: "Ask", href: "/ask/", icon: ICON.ask },
@@ -77,6 +80,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
       <GlobalSearch onPick={onNavigate} />
       <nav className="nav-g" aria-label="Pages">
         {main.map(item)}
+        {toSetUp > 0 && item({ label: "Setup", href: "/setup/", icon: ICON.setup, badge: toSetUp, warn: true, badgeLabel: "setup steps left" })}
         <span className="nav-l">Work</span>
         {work.map(item)}
       </nav>

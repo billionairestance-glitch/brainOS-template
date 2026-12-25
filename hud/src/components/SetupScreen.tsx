@@ -1,5 +1,6 @@
 "use client";
-import { APP_NAME, CHECKS, SECRET_KEY_USED } from "@/lib/config";
+import { APP_NAME, CHECKS, PROJECT_REF, SECRET_KEY_USED } from "@/lib/config";
+import { sb } from "@/lib/supabase";
 import { Logo } from "./hud/Logo";
 
 /** Shown instead of the app until brain.config.ts has what it needs. Nothing is loaded and nobody can sign in yet. */
@@ -30,6 +31,33 @@ export function SetupScreen() {
           <li>Open <code>hud/brain.config.ts</code> and fill in the settings above.</li>
           <li>Restart the app, or publish it again if it is online.</li>
         </ol>
+      </section>
+    </main>
+  );
+}
+
+/** The commands that build the database in a new project. */
+export function InstallDatabase() {
+  return (
+    <>
+      <p className="muted" style={{ margin: 0 }}>The project answers, but its database is still empty. In the folder of this app, run:</p>
+      <pre className="setup-cmd">{`npx supabase login\nnpx supabase link --project-ref ${PROJECT_REF ?? "<your-project-ref>"}\nnpx supabase db push`}</pre>
+      <p className="muted" style={{ margin: 0 }}>Then reload this page.</p>
+    </>
+  );
+}
+
+/** Signed in, but there is nothing here for this person. */
+export function Blocked({ why }: { why: "taken" | "no-database" }) {
+  return (
+    <main className="login setup">
+      <section className="hud-panel">
+        <Logo size={120} />
+        <h1 className="page-title" style={{ margin: 0, textAlign: "center" }}>{why === "taken" ? "This belongs to someone else" : "Set up the database first"}</h1>
+        {why === "taken"
+          ? <p className="muted" style={{ margin: 0, textAlign: "center" }}>{APP_NAME} is made for one person, and another account is already its owner.</p>
+          : <InstallDatabase />}
+        <button type="button" className="hud-btn" onClick={() => void sb().auth.signOut()}>Sign out</button>
       </section>
     </main>
   );

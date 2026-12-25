@@ -247,6 +247,11 @@ button { font: inherit; color: inherit; }
 .setup > section { width: min(520px, 100%); display: flex; flex-direction: column; gap: 18px; }
 .setup code { font-size: 13px; color: #fff; overflow-wrap: anywhere; }
 .setup a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.setup form { width: min(480px, 100%); }
+.setup-cmd { margin: 0; padding: 12px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.35); font: 12.5px/1.7 var(--f-mono); color: #fff; overflow-x: auto; }
+.setup-note { margin: 0; padding: 12px 14px; border-radius: 10px; background: rgba(95, 211, 154, 0.1); line-height: 1.5; overflow-wrap: anywhere; }
+.setup-help summary { cursor: pointer; min-height: 28px; color: var(--mu); } .setup-help p { margin: 6px 0 12px; line-height: 1.5; color: var(--mu); }
+.setup-page { max-width: 760px; } .setup-page .ag-step p a { color: #c9c2ff; text-decoration: underline; text-underline-offset: 3px; } .setup-page .ag-fld { grid-template-columns: 116px minmax(0, 1fr) auto; }
 .setup-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .setup-list li { display: flex; gap: 12px; align-items: baseline; }
 .setup-list li > span { width: 1em; color: var(--warn); }

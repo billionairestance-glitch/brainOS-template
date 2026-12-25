@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState, type CSSProperties } from "react";
 import { Loading, PageHead, Seg } from "@/components/ui/ui";
 import { useBrain } from "@/lib/brain/BrainProvider";
@@ -28,7 +29,7 @@ export default function LogsPage() {
   const last = subs.filter((s) => s.last && (s.key === "nightly" || s.key === "weekly")).map((s) => s.last!.created_at).sort().pop();
   return (
     <main className="page pg">
-      <PageHead title="System log" sub="How the pipeline is doing. Nothing is lost while the AI is paused: notes are saved, embedded and searchable." />
+      <PageHead title="System log" sub="How the pipeline is doing. Nothing is lost while the AI is paused: notes are saved, embedded and searchable."><Link className="hud-btn" href="/setup/">Setup</Link></PageHead>
       {!snap && <Loading />}
       {snap && c && (
         <div className="sys">

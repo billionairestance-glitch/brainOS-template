@@ -321,7 +321,7 @@ If the AI is unavailable (free quota used up, bad key) you get `503` with a `rea
 | Grok says the connector failed | The header value must be `Bearer ` plus the key itself, not a name. If unsure, create a new key and paste it again |
 | `503 GEMINI_API_KEY is not set` | Get a free key at aistudio.google.com, add it under Edge Functions → Secrets |
 | `503` "Gemini free quota reached" (`rate_limited`) | Wait for the quota to reset (daily limits reset at midnight Pacific), then run `select private.run_nightly_update(true);` to tag the rest |
-| Inserts fail with "owner_id could not be resolved" | `private.app_settings.owner_user_id` isn't set to your user id |
+| Inserts fail with "owner_id could not be resolved" | Nobody owns this copy yet: sign in to the app once |
 | Notes not tagged / embedded | `select * from ingest_log where level <> 'info' order by created_at desc;` |
 | Cron didn't fire | `select * from cron.job_run_details order by start_time desc limit 10;` and `select * from net._http_response order by created desc limit 10;` |
 
@@ -329,4 +329,4 @@ If the AI is unavailable (free quota used up, bad key) you get `503` with a `rea
 
 - Migrations: `supabase/migrations/` · Edge Functions: `supabase/functions/` (shared code in `_shared/`)
 - Secret **names**: `supabase/functions/.env.example` (never commit values; `.env*` is git-ignored)
-- Vault: `internal_cron_secret` (generated, never displayed), `project_url` (your project URL, added during setup)
+- Vault: `internal_cron_secret` (generated, never displayed)

@@ -20,14 +20,15 @@ alter table private.app_settings enable row level security;
 create policy app_settings_service_role_all on private.app_settings
   for all to service_role using (true) with check (true);
 
--- Name and time zone, copied from hud/brain.config.ts by the app when the owner signs in. Nothing secret in here.
+-- Name, time zone and project address, copied from hud/brain.config.ts by the app when the owner signs in. Nothing secret in here.
 create table public.brain_settings (
   id         boolean primary key default true check (id),
   app_name   text not null default 'BrainOS' check (char_length(btrim(app_name)) between 1 and 40),
   time_zone  text not null default 'UTC',
+  project_url text not null default '' check (project_url ~ '^(https://[a-z0-9.-]+|http://(127\.0\.0\.1|localhost|kong|host\.docker\.internal)(:[0-9]+)?)?$'),
   updated_at timestamptz not null default now()
 );
-comment on table public.brain_settings is 'App name and time zone for the scheduled jobs and the bots. Edit hud/brain.config.ts instead: the app copies it here.';
+comment on table public.brain_settings is 'App name, time zone and project address for the scheduled jobs and the bots. Edit hud/brain.config.ts instead: the app copies it here.';
 insert into public.brain_settings (id) values (true) on conflict do nothing;
 alter table public.brain_settings enable row level security;
 revoke all on table public.brain_settings from public, anon, authenticated, service_role;
@@ -47,7 +48,7 @@ revoke all on function public.brain_app_name() from public, anon;
 grant execute on function public.brain_app_name() to authenticated, service_role;
 
 -- Owner only. A wrong time zone is refused, because every scheduled job depends on it.
-create or replace function public.save_brain_settings(p_app_name text, p_time_zone text)
+create or replace function public.save_brain_settings(p_app_name text, p_time_zone text, p_project_url text)
 returns void
 language plpgsql
 security definer
@@ -61,12 +62,66 @@ begin
     raise exception 'Unknown time zone: %', p_time_zone using errcode = '22023';
   end if;
   update public.brain_settings
-     set app_name = btrim(p_app_name), time_zone = p_time_zone, updated_at = now()
+     set app_name = btrim(p_app_name), time_zone = p_time_zone, project_url = p_project_url, updated_at = now()
    where id;
 end;
 $$;
-revoke all on function public.save_brain_settings(text, text) from public, anon, service_role;
-grant execute on function public.save_brain_settings(text, text) to authenticated;
+revoke all on function public.save_brain_settings(text, text, text) from public, anon, service_role;
+grant execute on function public.save_brain_settings(text, text, text) to authenticated;
+
+-- Becoming the owner: the first person who signs in claims the database, and from then on nobody can sign up.
+-- It happens at sign-in, not at sign-up, so a mistyped email address can never lock the real owner out.
+create or replace function public.brain_has_owner()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from private.app_settings s where s.id and s.owner_user_id is not null);
+$$;
+revoke all on function public.brain_has_owner() from public;
+grant execute on function public.brain_has_owner() to anon, authenticated, service_role;
+
+-- 'claimed' = you just became the owner, 'owner' = you already were, 'taken' = somebody else is
+create or replace function public.claim_brain()
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner uuid;
+begin
+  if auth.uid() is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'Sign in first' using errcode = '42501';
+  end if;
+  select s.owner_user_id into v_owner from private.app_settings s where s.id for update; -- two people at once: one waits
+  if v_owner = auth.uid() then return 'owner'; end if;
+  if v_owner is not null then return 'taken'; end if;
+  update private.app_settings set owner_user_id = auth.uid(), updated_at = now() where id;
+  return 'claimed';
+end;
+$$;
+revoke all on function public.claim_brain() from public, anon, service_role;
+grant execute on function public.claim_brain() to authenticated;
+
+create or replace function private.close_signups()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if public.brain_has_owner() then
+    raise exception 'This app already has an owner. Sign-ups are closed.' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.close_signups() from public, anon, authenticated;
+create trigger close_signups before insert on auth.users
+  for each row execute function private.close_signups();
 
 -- Only the owner may use the Edge Functions with a session: they write with full rights on the owner's behalf
 -- and spend the owner's AI quota.
@@ -232,7 +287,5 @@ begin
       'internal_cron_secret',
       'Shared secret for pg_cron/pg_net -> Edge Function calls (x-internal-secret header)');
   end if;
-  -- 'project_url' (your own https://<ref>.supabase.co) is added during setup; scheduled jobs stop with a
-  -- clear error until it exists, so a copy can never call somebody else's project.
 end;
 $$;

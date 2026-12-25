@@ -1,24 +1,12 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useBrain } from "@/lib/brain/BrainProvider";
 import { fmtDateTime } from "@/lib/app/fmt";
 import { createKey, firstMessage, routineMessage, SERVER_URL, STATUS, statusOf, type Agent, type Team } from "@/lib/agents/team";
 import { Drawer } from "@/components/ui/ui";
-import { ActionCard, Copy, tint, TrapFocus, why } from "./parts";
+import { ActionCard, Copy, Field, Step, tint, TrapFocus, why } from "./parts";
 import { APP_NAME } from "@/lib/config";
-
-function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: ReactNode }) {
-  return (
-    <li className={`ag-step${done ? " done" : ""}`}>
-      <span className="ag-no" aria-hidden>{done ? "✓" : n}</span>
-      <div><h3>{title}<span className="sr-only">{done ? " (done)" : ""}</span></h3>{children}</div>
-    </li>
-  );
-}
-const Field = ({ name, value, copy, children }: { name: string; value: ReactNode; copy?: string; children?: ReactNode }) => (
-  <div className="ag-fld"><small>{name}</small><code>{value}</code>{copy ? <Copy text={copy} name={`Copy ${name}`}>Copy</Copy> : children}</div>
-);
 
 /** The four steps that bring a person's Grok bots onto this page. Each step ticks itself from real data. */
 export function ConnectDrawer({ team, onClose, onStarter, reload }: { team: Team; onClose: () => void; onStarter: () => void; reload: () => void }) {

@@ -113,3 +113,17 @@ export function ActionCard({ a, by, onDone }: { a: ActionItem; /** agent name, w
   );
 }
 export const Back = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => <button type="button" className="ag-x" onClick={onClick}><Icon d={LEFT} size={13} />{children}</button>;
+
+/** One numbered step that ticks itself. */
+export function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: ReactNode }) {
+  return (
+    <li className={`ag-step${done ? " done" : ""}`}>
+      <span className="ag-no" aria-hidden>{done ? "✓" : n}</span>
+      <div><h3>{title}<span className="sr-only">{done ? " (done)" : ""}</span></h3>{children}</div>
+    </li>
+  );
+}
+/** A value to copy into another app. */
+export const Field = ({ name, value, copy, children }: { name: string; value: ReactNode; copy?: string; children?: ReactNode }) => (
+  <div className="ag-fld"><small>{name}</small><code>{value}</code>{copy ? <Copy text={copy} name={`Copy ${name}`}>Copy</Copy> : children}</div>
+);
