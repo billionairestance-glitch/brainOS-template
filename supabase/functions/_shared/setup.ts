@@ -4,6 +4,17 @@
 export type SecretState = "missing" | "invalid" | "ok" | "unknown";
 export interface SecretStatus { gemini: SecretState; ingest: SecretState; fathom: SecretState }
 
+/** What happened to one tiny real request. busy and quota are Google's side: there is nothing to fix. */
+export type AiState = "works" | "busy" | "quota" | "failed";
+export async function aiState(ask: () => Promise<{ model: string }>): Promise<{ ai: AiState; model?: string; detail?: string }> {
+  try {
+    return { ai: "works", model: (await ask()).model };
+  } catch (e) {
+    const reason = (e as { reason?: string }).reason;
+    return { ai: reason === "busy" ? "busy" : reason === "rate_limited" ? "quota" : "failed", detail: e instanceof Error ? e.message.slice(0, 300) : undefined };
+  }
+}
+
 /** Lists one model: free, uses no quota, and fails with a bad key. */
 async function geminiState(key: string | undefined, get: typeof fetch): Promise<SecretState> {
   if (!key?.trim()) return "missing";

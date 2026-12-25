@@ -577,6 +577,7 @@ export type Database = {
         Row: {
           app_name: string
           id: boolean
+          owner_name: string
           project_url: string
           time_zone: string
           updated_at: string
@@ -585,6 +586,7 @@ export type Database = {
         Insert: {
           app_name?: string
           id?: boolean
+          owner_name?: string
           project_url?: string
           time_zone?: string
           updated_at?: string
@@ -592,6 +594,7 @@ export type Database = {
         Update: {
           app_name?: string
           id?: boolean
+          owner_name?: string
           project_url?: string
           time_zone?: string
           updated_at?: string
@@ -1118,6 +1121,7 @@ export type Database = {
           owner_id: string
           source_id: string | null
           summary: string | null
+          summary_by: string | null
           tagged_at: string | null
           title: string
           updated_at: string
@@ -1135,6 +1139,7 @@ export type Database = {
           owner_id?: string
           source_id?: string | null
           summary?: string | null
+          summary_by?: string | null
           tagged_at?: string | null
           title: string
           updated_at?: string
@@ -1151,6 +1156,7 @@ export type Database = {
           owner_id?: string
           source_id?: string | null
           summary?: string | null
+          summary_by?: string | null
           tagged_at?: string | null
           title?: string
           updated_at?: string
@@ -1949,7 +1955,7 @@ export type Database = {
       brain_timezone: { Args: never; Returns: string }
       claim_brain: { Args: never; Returns: string }
       save_brain_settings: {
-        Args: { p_app_name: string; p_project_url: string; p_time_zone: string }
+        Args: { p_app_name: string; p_owner_name?: string; p_project_url: string; p_time_zone: string }
         Returns: undefined
       }
       client_brief_data: {

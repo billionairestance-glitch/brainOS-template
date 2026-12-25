@@ -30,7 +30,7 @@ export default function LoginPage() {
     setBusy(true);
     if (create) {
       const { data, error } = await sb().auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}${BASE_PATH}/` } });
-      if (error) setErr(/not authorized/i.test(error.message) ? "Supabase can't send email to this address yet. Use the email of your Supabase account, or add the user by hand (see below)." : error.message);
+      if (error) setErr(/not authorized/i.test(error.message) ? "Supabase can't send email to this address yet. Use the email of the Supabase account that owns this project, or add the user by hand (see below)." : error.message);
       else if (!data.session) setSent(true);
     } else {
       const { error } = await sb().auth.signInWithPassword({ email, password });
@@ -54,7 +54,7 @@ export default function LoginPage() {
             <h1 className="page-title" style={{ margin: 0 }}>{create ? "Create your account" : APP_NAME}</h1>
             <p className="muted" style={{ margin: "4px 0 0" }}>{create ? `The first account becomes the owner of ${APP_NAME}. After that, sign-ups close.` : sent ? "Confirm your email, then sign in." : "Sign in to continue."}</p>
           </div>
-          {sent && <p className="setup-note" role="status">We sent a link to <b>{email}</b>. Open it, then sign in here. If the link opens a page that doesn&apos;t load, your address is still confirmed.</p>}
+          {sent && <p className="setup-note" role="status">We sent a link to <b>{email}</b>. Open it on this computer while the app is running, then sign in here. If the link opens a page that doesn&apos;t load, your address is still confirmed.</p>}
           {mode === "offline" && <p className="c-err" role="alert" style={{ margin: 0 }}>Your Supabase project doesn&apos;t answer. Check the address in brain.config.ts, and that the project is not paused.</p>}
           <label className="field">
             <span className="micro">Email</span>
@@ -69,7 +69,7 @@ export default function LoginPage() {
           {(create || sent) && (
             <details className="setup-help">
               <summary>No email arrived?</summary>
-              <p>Supabase&apos;s own mail service only writes to members of your Supabase team, and only twice an hour. Use the email of your Supabase account, or open <a href={DASHBOARD.users} target="_blank" rel="noreferrer">Users in Supabase</a>, choose Add user, tick Auto Confirm User, and sign in here.</p>
+              <p>Supabase&apos;s own mail service only writes to members of your Supabase team, and only twice an hour. Use the email of the Supabase account that owns this project, or open <a href={DASHBOARD.users} target="_blank" rel="noreferrer">Users in Supabase</a>, choose Add user, tick Auto Confirm User, and sign in here.</p>
               {sent && <button type="button" className="hud-btn" onClick={() => setSent(false)}>Use another email</button>}
             </details>
           )}

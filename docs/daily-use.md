@@ -226,7 +226,7 @@ short AI summary with up to 5 priorities.
 Run it any time: `select private.run_weekly_review(true);`, or the **Run weekly review** button under Calls → Digests.
 
 **Mine vs others.** An open item is *mine* when its owner matches a row in `public.owner_aliases`
-(default: `me`; matching ignores case), or an attendee of that call
+(`me`, your name from `brain.config.ts`, and names marked with "This is me"; matching ignores case), or an attendee of that call
 marked `internal` (Fathom does this for your own team), or it has no owner. Everything else is *others*.
 Add an alias in the Table Editor (`owner_aliases`, column `alias`) if your name appears differently.
 
@@ -320,6 +320,22 @@ The app has no delete button yet. In Supabase, open **Table Editor**:
 
 This can't be undone.
 
+### Start empty again
+
+Only right after setup, to remove your test notes: this deletes **every** note, call, task, client, offer, framework, tag and digest. Your account, settings and AI team stay. In Supabase, open **SQL Editor**, paste this and press Run:
+
+```sql
+delete from public.tasks where true;
+delete from public.projects where true;
+delete from public.scheduled_calls where true;
+delete from public.sources where true;      -- also their notes, calls and search data
+delete from public.frameworks where true;
+delete from public.offers where true;
+delete from public.clients where true;
+delete from public.tags where true;
+delete from public.digests where true;
+```
+
 ---
 
 ## Troubleshooting
@@ -332,6 +348,8 @@ This can't be undone.
 | `503 GEMINI_API_KEY is not set` | Get a free key at aistudio.google.com, add it under Edge Functions → Secrets |
 | `503` "Gemini free quota reached" (`rate_limited`) | Wait for the quota to reset (daily limits reset at midnight Pacific), then run `select private.run_nightly_update(true);` to tag the rest |
 | Inserts fail with "owner_id could not be resolved" | Nobody owns this copy yet: sign in to the app once |
+| `503` "Gemini is busy" (`busy`) | Google is overloaded, your key is fine. Try again later with **Try the AI again** on the note, or set a lighter model in the secret `GEMINI_MODEL` |
+| A note shows "First lines" instead of a summary | The AI has not read it yet. Open it and press **Try the AI again** |
 | Notes not tagged / embedded | `select * from ingest_log where level <> 'info' order by created_at desc;` |
 | Cron didn't fire | `select * from cron.job_run_details order by start_time desc limit 10;` and `select * from net._http_response order by created desc limit 10;` |
 

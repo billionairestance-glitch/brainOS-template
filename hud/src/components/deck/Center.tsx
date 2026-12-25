@@ -12,11 +12,11 @@ import { useTypewriter } from "../hud/fx/text";
 import { APP_NAME } from "@/lib/config";
 
 /** Deck greeting: name and what the map shows. */
-export function Greeting({ view }: { view: MapView }) {
+export function Greeting({ view, empty }: { view: MapView; empty: boolean }) {
   return (
     <section className="hello">
       <h1>Welcome back{OWNER_NAME && `, ${OWNER_NAME}`}</h1>
-      <p className="sub">{view === "planetary" ? "Each disc is a note. Drag to spin, click a group to zoom." : "Each star is a note. Drag to turn, click a group to zoom."}</p>
+      <p className="sub">{empty ? "Nothing here yet. Capture your first note, and it becomes the first star." : view === "planetary" ? "Each disc is a note. Drag to spin, click a group to zoom." : "Each star is a note. Drag to turn, click a group to zoom."}</p>
     </section>
   );
 }

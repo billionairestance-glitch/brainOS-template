@@ -24,8 +24,8 @@ grant execute on function public.action_owner_scope(text, jsonb) to authenticate
 
 -- Calls -> tasks, your items only. A task's status and position are never overwritten: it only moves to done, or
 -- back to todo, when the item on the call disagrees with it.
-create or replace function private.sync_tasks_from_call()
-returns trigger
+create or replace function private.sync_call_tasks(k public.calls)
+returns void
 language plpgsql
 security definer
 set search_path = ''
@@ -35,16 +35,16 @@ declare
   v_done boolean;
   v_title text;
 begin
-  select n.title into v_title from public.notes n where n.id = new.note_id;
-  for a in select value from jsonb_array_elements(coalesce(new.action_items, '[]'::jsonb)) loop
+  select n.title into v_title from public.notes n where n.id = k.note_id;
+  for a in select value from jsonb_array_elements(coalesce(k.action_items, '[]'::jsonb)) loop
     continue when nullif(a->>'id', '') is null or nullif(btrim(a->>'text'), '') is null;
-    continue when public.action_owner_scope(a->>'owner', new.attendees) <> 'mine';
+    continue when public.action_owner_scope(a->>'owner', k.attendees) <> 'mine';
     v_done := coalesce((a->>'done')::boolean, false);
     insert into public.tasks as t (owner_id, title, description, status, due_date, client_id, source, call_id,
                                    action_item_id, completed_at)
-    values (new.owner_id, a->>'text', 'From: ' || coalesce(v_title, 'a call'),
-            case when v_done then 'done' else 'todo' end, public.try_date(a->>'due'), new.client_id, 'call',
-            new.id, a->>'id', case when v_done then now() end)
+    values (k.owner_id, a->>'text', 'From: ' || coalesce(v_title, 'a call'),
+            case when v_done then 'done' else 'todo' end, public.try_date(a->>'due'), k.client_id, 'call',
+            k.id, a->>'id', case when v_done then now() end)
     on conflict (call_id, action_item_id) do update
       set status       = case when v_done and t.status <> 'done' then 'done'
                               when not v_done and t.status = 'done' then 'todo'
@@ -56,6 +56,18 @@ begin
          or (t.due_date is null and excluded.due_date is not null)
          or (t.client_id is null and excluded.client_id is not null);
   end loop;
+end;
+$$;
+revoke all on function private.sync_call_tasks(public.calls) from public, anon, authenticated;
+
+create or replace function private.sync_tasks_from_call()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.sync_call_tasks(new);
   return new;
 end;
 $$;
@@ -63,6 +75,30 @@ revoke all on function private.sync_tasks_from_call() from public, anon, authent
 
 create trigger sync_tasks after insert or update of action_items, attendees, client_id on public.calls
   for each row execute function private.sync_tasks_from_call();
+
+-- A new name for the owner ("This is me", or the name in brain.config.ts): the items saved under it become tasks too.
+create or replace function private.sync_tasks_for_alias()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  k public.calls;
+begin
+  for k in
+    select c.* from public.calls c
+     where c.owner_id = new.owner_id
+       and exists (select 1 from jsonb_array_elements(c.action_items) i where lower(btrim(i ->> 'owner')) = lower(btrim(new.alias)))
+  loop
+    perform private.sync_call_tasks(k);
+  end loop;
+  return null;
+end;
+$$;
+revoke all on function private.sync_tasks_for_alias() from public, anon, authenticated;
+create trigger sync_tasks after insert or update of alias on public.owner_aliases
+  for each row execute function private.sync_tasks_for_alias();
 
 -- Close (or reopen) an action item without hand-editing JSON.
 create or replace function public.set_action_item_done(p_call_id uuid, p_item_id text, p_done boolean default true)

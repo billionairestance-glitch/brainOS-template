@@ -18,6 +18,20 @@ ok("the owner's settings are saved",JSON.stringify(await row())==='{"app_name":"
 await as(db,"authenticated",OWNER,t=>t.query("select public.install_starter_team()"));
 const old=(await db.query("select count(*)::int c from public.agents where 'BrainOS'=any(tools)")).rows[0].c, own=(await db.query("select count(*)::int c from public.agents where 'Acme Brain'=any(tools)")).rows[0].c;
 ok("the starter team uses the chosen name",old===0&&own>0,{old,own});
+// Your name in the settings file, and "This is me": action items under that name become tasks, saved calls included.
+{const q=(s,p)=>as(db,"authenticated",OWNER,async t=>(await t.query(s,p)).rows), n=async()=>(await q("select title,status from public.tasks order by title"));
+ await q("insert into public.sources(type,content_hash) values('call','h1')");
+ await q(`insert into public.calls(source_id,action_items) select id,'[{"id":"1","text":"Send offer","owner":"Sam"},{"id":"2","text":"Pay","owner":"Ana"},{"id":"3","text":"Old one","owner":"SAMUEL ","done":true},{"id":"4","text":"Book room","owner":"Samuel"}]' from public.sources`);
+ ok("other people's items are no tasks",(await n()).length===0,await n());
+ await as(db,"authenticated",OWNER,t=>t.query("select public.save_brain_settings('Acme Brain','America/New_York','https://abc.supabase.co',' sam ')"));
+ ok("the name in the settings means me",JSON.stringify(await n())==='[{"title":"Send offer","status":"todo"}]',await n());
+ await q("update public.tasks set status='in_progress'");
+ await q("insert into public.owner_aliases(owner_id,alias) values($1,'Samuel')",[OWNER]);
+ ok("This is me creates the missing tasks",JSON.stringify(await n())==='[{"title":"Book room","status":"todo"},{"title":"Old one","status":"done"},{"title":"Send offer","status":"in_progress"}]',await n());
+ await as(db,"authenticated",OWNER,t=>t.query("select public.save_brain_settings('Acme Brain','America/New_York','https://abc.supabase.co','sam')"));
+ ok("saving again adds nothing",(await n()).length===3&&(await q("select count(*)::int c from public.owner_aliases"))[0].c===3);
+ await q(`insert into public.sources(type,content_hash) values('call','h2')`); await q(`insert into public.calls(source_id,action_items) select id,'[{"id":"9","text":"New one","owner":"Sam"}]' from public.sources where content_hash='h2'`);
+ ok("new calls work as before",(await n()).some(t=>t.title==="New one"));}
 // Jobs without an address stop with a clear error instead of calling anybody.
 {const was=(await db.query("select project_url u from public.brain_settings")).rows[0].u; await db.exec("update public.brain_settings set project_url=''");
  let m="";try{await db.query("select private.run_nightly_update(true)");}catch(e){m=e.message;} ok("jobs need the project address",/project address is missing/.test(m),m);

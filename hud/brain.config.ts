@@ -7,7 +7,7 @@ const config = {
   /** Shown in the menu, the browser tab, the sign-in page and to your Grok bots. Choose it before you add the starter team. */
   appName: "BrainOS",
 
-  /** Your first name, for the greeting. Leave empty for a plain "Welcome back". */
+  /** Your name as others say it on calls, usually your first name. It greets you, and action items under this name become your tasks. */
   ownerName: "",
 
   /** Your time zone, for example "Europe/London" or "America/New_York". Full list: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones */

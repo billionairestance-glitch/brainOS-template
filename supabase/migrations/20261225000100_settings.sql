@@ -20,15 +20,16 @@ alter table private.app_settings enable row level security;
 create policy app_settings_service_role_all on private.app_settings
   for all to service_role using (true) with check (true);
 
--- Name, time zone and project address, copied from hud/brain.config.ts by the app when the owner signs in. Nothing secret in here.
+-- App name, owner name, time zone and project address, copied from hud/brain.config.ts by the app when the owner signs in. Nothing secret in here.
 create table public.brain_settings (
   id         boolean primary key default true check (id),
   app_name   text not null default 'BrainOS' check (char_length(btrim(app_name)) between 1 and 40),
+  owner_name text not null default '' check (char_length(owner_name) <= 80),
   time_zone  text not null default 'UTC',
   project_url text not null default '' check (project_url ~ '^(https://[a-z0-9.-]+|http://(127\.0\.0\.1|localhost|kong|host\.docker\.internal)(:[0-9]+)?)?$'),
   updated_at timestamptz not null default now()
 );
-comment on table public.brain_settings is 'App name, time zone and project address for the scheduled jobs and the bots. Edit hud/brain.config.ts instead: the app copies it here.';
+comment on table public.brain_settings is 'App name, owner name, time zone and project address for the scheduled jobs and the bots. Edit hud/brain.config.ts instead: the app copies it here.';
 insert into public.brain_settings (id) values (true) on conflict do nothing;
 alter table public.brain_settings enable row level security;
 revoke all on table public.brain_settings from public, anon, authenticated, service_role;
@@ -48,7 +49,7 @@ revoke all on function public.brain_app_name() from public, anon;
 grant execute on function public.brain_app_name() to authenticated, service_role;
 
 -- Owner only. A wrong time zone is refused, because every scheduled job depends on it.
-create or replace function public.save_brain_settings(p_app_name text, p_time_zone text, p_project_url text)
+create or replace function public.save_brain_settings(p_app_name text, p_time_zone text, p_project_url text, p_owner_name text default '')
 returns void
 language plpgsql
 security definer
@@ -62,12 +63,17 @@ begin
     raise exception 'Unknown time zone: %', p_time_zone using errcode = '22023';
   end if;
   update public.brain_settings
-     set app_name = btrim(p_app_name), time_zone = p_time_zone, project_url = p_project_url, updated_at = now()
+     set app_name = btrim(p_app_name), time_zone = p_time_zone, project_url = p_project_url,
+         owner_name = btrim(p_owner_name), updated_at = now()
    where id;
+  -- Action items under this name are yours. A name you used before stays on the list.
+  if btrim(p_owner_name) <> '' then
+    insert into public.owner_aliases (owner_id, alias) values (auth.uid(), btrim(p_owner_name)) on conflict do nothing;
+  end if;
 end;
 $$;
-revoke all on function public.save_brain_settings(text, text, text) from public, anon, service_role;
-grant execute on function public.save_brain_settings(text, text, text) to authenticated;
+revoke all on function public.save_brain_settings(text, text, text, text) from public, anon, service_role;
+grant execute on function public.save_brain_settings(text, text, text, text) to authenticated;
 
 -- Becoming the owner: the first person who signs in claims the database, and from then on nobody can sign up.
 -- It happens at sign-in, not at sign-up, so a mistyped email address can never lock the real owner out.

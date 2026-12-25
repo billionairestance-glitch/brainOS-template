@@ -11,6 +11,7 @@ import { must, useLoad } from "@/lib/app/useLoad";
 import { nameOf, useClients, type Client, type Scheduled } from "@/lib/app/data";
 import { count, fmtDate, fmtDateTime, plain, typeLabel } from "@/lib/app/fmt";
 import { handOff } from "@/lib/app/handoff";
+import { summaryText } from "@/lib/app/ai";
 
 const ASK = "M4 5h16v11H9l-5 4z", MAP = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M3 12h18";
 
@@ -48,7 +49,7 @@ export function CallsView({ upcoming, start, onEdit }: { upcoming: boolean; /** 
   const tags = useLoad(async () => must(await sb().from("tags").select("id, name, kind").in("kind", ["topic", "custom", "date"]).order("kind").order("name")), []);
   const q = useLoad(async () => {
     let query = sb().from("notes")
-      .select("id, title, summary, note_date, client_id, sources!inner(type, url), calls(id, attendees), note_tags(tags(name, kind))")
+      .select("id, title, summary, summary_by, note_date, client_id, sources!inner(type, url), calls(id, attendees), note_tags(tags(name, kind))")
       .in("sources.type", ["call", "meeting_note"])
       .order("note_date", { ascending: false }).limit(300);
     if (f.client) query = query.eq("client_id", f.client);
@@ -129,7 +130,7 @@ function NoteDetail({ n, guests, chunks, clients }: { n: CallNote; guests: strin
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
   // an action item that already became a task is shown once, as the task
   const items = (snap?.actions ?? []).filter((a) => callId && a.call_id === callId && !tasks.data?.some((t) => t.action_item_id === a.action_item_id));
-  const client = nameOf(clients, n.client_id), sum = n.summary ? plain(n.summary) : "";
+  const client = nameOf(clients, n.client_id), sum = plain(summaryText(n));
   return (
     <div className="card detail rise" style={{ "--i": 2 } as CSSProperties}>
       <div className="dt-h">

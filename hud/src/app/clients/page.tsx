@@ -13,6 +13,7 @@ import { must, useLoad } from "@/lib/app/useLoad";
 import { useClients, type Client } from "@/lib/app/data";
 import { count, fmtDate, plain } from "@/lib/app/fmt";
 import { TZ } from "@/lib/config";
+import { summaryText } from "@/lib/app/ai";
 
 export default function ClientsPage() {
   return <Suspense fallback={<main className="page pg"><Loading /></main>}><Clients /></Suspense>;
@@ -127,7 +128,7 @@ function ClientDetail({ c, clients, apply, brief }: { c: Client; clients: Client
           <div><small>{live.length > 1 ? "Projects" : "Project"}</small><b>{live.map((p) => p.name).join(", ") || "None active"}</b></div>
           <div><small>Open tasks</small><b>{tasks.length}{late > 0 && ` · ${late} overdue`}</b></div>
         </div>
-        {last && <><span className="lbl">Last call</span><p className="dt-sum long" style={{ margin: "8px 0 14px" }}>{plain(last.summary!)}</p></>}
+        {last && <><span className="lbl">Last call</span><p className="dt-sum long" style={{ margin: "8px 0 14px" }}>{plain(summaryText(last))}</p></>}
         <PreCallBrief c={c} show={brief} />
         <div className="acts"><Link className="hud-btn" href={`/calls/?client=${c.id}#calls`}>Open calls</Link><Link className="hud-btn ghost" href={`/tasks/?client=${c.id}`}>Open tasks</Link></div>
       </div>

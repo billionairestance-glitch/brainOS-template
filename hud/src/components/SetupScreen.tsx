@@ -40,9 +40,9 @@ export function SetupScreen() {
 export function InstallDatabase() {
   return (
     <>
-      <p className="muted" style={{ margin: 0 }}>The project answers, but its database is still empty. In the folder of this app, run:</p>
+      <p className="muted" style={{ margin: 0 }}>The project answers, but its database is still empty. In the folder of this app, run these one by one. If npx asks “Ok to proceed?”, type y.</p>
       <pre className="setup-cmd">{CLI.database.join("\n")}</pre>
-      <p className="muted" style={{ margin: 0 }}>Then reload this page.</p>
+      <p className="muted" style={{ margin: 0 }}>The third one only shows the plan: it should list 10 files. The last one builds the database. Then reload this page.</p>
     </>
   );
 }

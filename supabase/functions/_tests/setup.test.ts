@@ -1,5 +1,5 @@
 // node supabase/functions/_tests/setup.test.ts
-import { secretStatus } from "../_shared/setup.ts";
+import { aiState, secretStatus } from "../_shared/setup.ts";
 let bad = 0;
 const check = (name: string, ok: boolean, got?: unknown) => { if (!ok) bad++; console.log(ok ? "PASS " : "FAIL ", name, ok ? "" : got); };
 const run = (env: Record<string, string>, status: number | null) =>
@@ -16,5 +16,8 @@ check("quota used up is still a good key", (await run(full, 429)).gemini === "ok
 check("Google down", (await run(full, 503)).gemini === "unknown" && (await run(full, null)).gemini === "unknown");
 r = await run({ INGEST_SHARED_SECRET: "short", FATHOM_WEBHOOK_SECRET: "https://x" }, 200);
 check("unusable values", r.ingest === "invalid" && r.fathom === "invalid", r);
+const fail = (reason?: string) => () => Promise.reject(Object.assign(new Error("x"), { reason }));
+check("a real answer", s(await aiState(() => Promise.resolve({ model: "m" }))) === '{"ai":"works","model":"m"}');
+check("overloaded, quota and other failures differ", (await aiState(fail("busy"))).ai === "busy" && (await aiState(fail("rate_limited"))).ai === "quota" && (await aiState(fail())).ai === "failed");
 console.log(bad ? `${bad} FAILED` : "\nALL PASSED");
 if (bad) throw new Error("tests failed");

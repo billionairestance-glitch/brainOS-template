@@ -1,5 +1,5 @@
 import type { SectorKey } from "@/lib/brain/graph";
-import { type Area, type Box, type Fit, fitMap, frameGalaxy, framePlanet, hold, type Mark } from "./fit";
+import { type Area, type Box, type Fit, fitMap, frameCore, frameGalaxy, framePlanet, hold, type Mark } from "./fit";
 import { type Disc, DUST_TINTS, geodesic, type MapLayout, type MapView, R, type V3 } from "./layout";
 
 /**
@@ -114,7 +114,7 @@ export type Scene = { /** glide to a camera */ look: (r: M3) => void; /** a drag
 /** Starts the scene with its intro. `points` are the note buttons followed by the group buttons, in layout order. */
 export function startScene(canvas: HTMLCanvasElement, points: HTMLElement[], m: MapLayout, view: MapView, read: () => SceneState, area: () => Area | null, from: { cam: M3; angle: number; played: boolean }): Scene {
   const c = canvas.getContext("2d")!;
-  const galaxy = view === "galaxy";
+  const galaxy = view === "galaxy", empty = !m.nodes.length;
   const tints = DUST_TINTS.map((t) => glow([[0, `rgba(${t},1)`], [0.7, `rgba(${t},0)`]]));
   const nebula = glow([[0, "rgba(200,60,150,.34)"], [0.24, "rgba(130,60,200,.22)"], [0.48, "rgba(80,50,170,.11)"], [0.7, "rgba(80,50,170,0)"]]);
   const paintCore = coreBrush(c);
@@ -176,6 +176,7 @@ export function startScene(canvas: HTMLCanvasElement, points: HTMLElement[], m: 
     const a = W ? area() : null;
     if (!a) return;
     fitted = base; stale = 1;
+    if (empty && galaxy) { fit = frameCore(a.stage ?? a.bound); spot ??= fit; return; }
     if (a.stage) {
       if (!galaxy) { fit = framePlanet(a.stage, W, H, 332); measure(); }
       else for (let i = 0; i < 3; i++) { measure(); fit = frameGalaxy(marks, fitted, EYE, a.stage); }
@@ -223,7 +224,7 @@ export function startScene(canvas: HTMLCanvasElement, points: HTMLElement[], m: 
     c.setTransform(D, 0, 0, D, 0, 0);
     // the wider field turns with the galaxy, without perspective, so it covers the window from every side
     const reach = Math.hypot(Math.max(at0.x, W - at0.x), Math.max(at0.y, H - at0.y)) * (1 + (S / at0.s - 1) * 0.12);
-    for (const d of m.field) {
+    if (!empty) for (const d of m.field) {
       const a = calm ? 1 : easeOut((t - d.delay) / 900), p = d.at;
       if (a <= 0) continue;
       const x = at0.x + (M[0] * p[0] + M[1] * p[1] + M[2] * p[2]) * reach, y = at0.y + (M[3] * p[0] + M[4] * p[1] + M[5] * p[2]) * reach;
@@ -231,7 +232,7 @@ export function startScene(canvas: HTMLCanvasElement, points: HTMLElement[], m: 
       const text = x < edge || walls.some((b) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); // fainter behind words
       c.globalAlpha = a * d.alpha * (text ? 0.4 : 1); stamp(tints[d.tint], x, y, d.size * 0.9);
     }
-    for (const d of m.dust) {
+    if (!empty) for (const d of m.dust) {
       const a = calm ? 1 : easeOut((t - d.delay) / 900);
       if (a <= 0) continue;
       const [x, y, k] = project(d.at);

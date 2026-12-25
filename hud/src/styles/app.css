@@ -39,6 +39,7 @@ textarea { resize: vertical; line-height: 1.45; }
 .check .chk { margin: 0; }
 .multi { border: 1px solid var(--ln); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
 .small { font-size: 13px; }
+.ai-wait { justify-content: space-between; } .ai-wait .hud-btn { flex: none; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
 
 /* segmented tabs */

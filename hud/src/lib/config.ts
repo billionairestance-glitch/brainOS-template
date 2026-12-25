@@ -28,7 +28,7 @@ export const DASHBOARD = { secrets: `${dash}/functions/secrets`, users: `${dash}
 /** Commands shown during setup. The version is fixed: a new major version of the tool may change what they mean. */
 const ref = PROJECT_REF ?? "<your-project-ref>";
 export const CLI = {
-  database: ["npx supabase@3 login", `npx supabase@3 link --project-ref ${ref}`, "npx supabase@3 db push --remote"],
+  database: ["npx supabase@3 login", `npx supabase@3 link --project-ref ${ref}`, "npx supabase@3 db push --remote --dry-run", "npx supabase@3 db push --remote"],
   functions: `npx supabase@3 functions deploy --remote=${ref} --use-api`,
 };
 

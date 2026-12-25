@@ -44,6 +44,7 @@ create table public.notes (
   client_id          uuid references public.clients(id) on delete set null,
   title              text not null,
   summary            text,
+  summary_by         text check (summary_by in ('ai', 'source', 'you', 'excerpt')),  -- source = Fathom; excerpt = only the first lines
   body               text not null,
   note_date          date not null default current_date,
   content_updated_at timestamptz not null default now(),  -- bumped when title/body change

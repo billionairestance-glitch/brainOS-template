@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Copy, Field, Step } from "@/components/agents/parts";
 import { ExtLink, Loading, PageHead } from "@/components/ui/ui";
 import { APP_NAME, CLI, DASHBOARD, SUPABASE_URL, TZ_LABEL } from "@/lib/config";
-import { checkSetup, openSteps, useSetup } from "@/lib/setup";
+import { checkSetup, openSteps, testAi, useSetup } from "@/lib/setup";
 
 const newPassword = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -20,8 +20,26 @@ function PasteSecret({ name, value }: { name: string; value?: string }) {
 }
 const Problem = ({ children }: { children: React.ReactNode }) => <p className="alert warn" role="status" style={{ margin: 0 }}><span>{children}</span></p>;
 
+/** The key is right; does the AI answer too? */
+function AiResult({ ai }: { ai: ReturnType<typeof useSetup>["ai"] }) {
+  const again = <button type="button" className="hud-btn sm" onClick={() => void testAi()}>Test again</button>;
+  if (ai.state === "works") return <p>It answered a test question{ai.model ? ` (${ai.model})` : ""}. It writes the summaries, tags, briefs and answers.</p>;
+  if (ai.state === null || ai.state === "testing") return <p className="ag-live" role="status"><i aria-hidden />Google accepts your key. Sending a test question, up to a minute…</p>;
+  if (ai.state === "failed") return <><Problem>Google accepts your key, but the test question failed{ai.detail ? `: ${ai.detail}` : "."}</Problem>{again}</>;
+  return (
+    <>
+      <Problem>{ai.state === "busy" ? "Your key is right, but Google's AI is overloaded at the moment. There is nothing to fix: test again later." : "Your key is right, but its free quota for today is used up. It resets at midnight Pacific time."} Notes are saved meanwhile, and the nightly job catches up.</Problem>
+      {again}
+      <details className="ag-help">
+        <summary>Does this happen often?</summary>
+        <p>Use a lighter model, which is busy less often and has its own quota: add a secret named <code>GEMINI_MODEL</code> in the same place as the key, with the name of a model from <ExtLink url="https://ai.google.dev/gemini-api/docs/models">Google&apos;s list ↗</ExtLink>. {APP_NAME} already falls back to <code>gemini-3.5-flash-lite</code> by itself.</p>
+      </details>
+    </>
+  );
+}
+
 export default function SetupPage() {
-  const { setup: s, checking } = useSetup(true);
+  const { setup: s, checking, ai } = useSetup(true);
   const [password, setPassword] = useState("");
   // Back from Supabase or Google in another tab: look again.
   useEffect(() => {
@@ -53,8 +71,8 @@ export default function SetupPage() {
                 )}
               </Step>
 
-              <Step n={3} title="AI (Gemini)" done={s.gemini === "ok"}>
-                {s.gemini === "ok" ? <p>Google accepts your key. It writes the summaries, tags, briefs and answers.</p> : (
+              <Step n={3} title="AI (Gemini)" done={s.gemini === "ok" && ai.state === "works"}>
+                {s.gemini === "ok" ? <AiResult ai={ai} /> : (
                   <>
                     <p>It writes the summaries, tags, briefs and answers. Without it, notes are still saved and searchable.</p>
                     <p>Create a free key in <ExtLink url="https://aistudio.google.com/apikey">Google AI Studio ↗</ExtLink>. On the free plan, Google may use what you send to improve its products, and people may read it. Use a paid key for confidential client calls.</p>

@@ -28,7 +28,7 @@ verify_jwt = true
 #   ingest          x-ingest-secret (INGEST_SHARED_SECRET), Fathom Standard-Webhooks signature
 #                   (FATHOM_WEBHOOK_SECRET, ?adapter=fathom), x-internal-secret, or the owner's session
 #                   (web app Capture form, generic adapter only, verified with auth.getUser + is_brain_owner)
-#   auto-tag        x-ingest-secret or x-internal-secret
+#   auto-tag        x-ingest-secret, x-internal-secret, or the owner's session ("Try the AI again" on a note)
 #   embed-worker    x-internal-secret (pg_cron, self-chaining) or x-ingest-secret
 #   nightly-update  x-internal-secret (pg_cron, incl. the Monday weekly review) or x-ingest-secret
 #   agents-mcp      Authorization: Bearer <BrainOS key> or x-brainos-key (Grok Bots; keys are made on the Agents page, only hashes are stored)

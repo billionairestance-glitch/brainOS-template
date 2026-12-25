@@ -19,7 +19,7 @@ GitHub Pages at the site root. It is the only app: one sign-in (`/login/`), ever
 
 - Data layer: `hud/src/lib/brain/` (`snapshot.ts` loads everything in one parallel round; `hooks.ts`, `graph.ts` derive views; `BrainProvider.tsx` holds the Realtime channel on `ingest_log` INSERTs and `tasks` changes).
 - Only the publishable key is in the code (`hud/brain.config.ts`); never add a secret or service-role key.
-- Machine-secret functions (`auto-tag`, `embed-worker`, `nightly-update`) are never called from the browser.
+- Machine-secret functions (`embed-worker`, `nightly-update`) are never called from the browser.
 - Every animation has a `prefers-reduced-motion` fallback; canvases use one rAF loop, pause when the tab is hidden, DPR ≤ 2.
 - Local: `cd hud && npm ci && npm run dev` (http://localhost:3000). Static test:
   `npm run build:pages` then serve `hud/out` (e.g. `python -m http.server 5173 --directory hud/out`).
@@ -51,10 +51,10 @@ sign-ups close by themselves once there is an owner (trigger `close_signups` on 
 
 | Table | Purpose |
 |---|---|
-| `brain_settings` | app name, time zone and project address, copied from `hud/brain.config.ts` at sign-in |
+| `brain_settings` | app name, owner name, time zone and project address, copied from `hud/brain.config.ts` at sign-in |
 | `clients` | name, company, status (lead/active/past), industry, notes |
 | `sources` | raw ingested item: type, origin, external_id, url, client, occurred_at, raw_content (redacted), content_hash |
-| `notes` | clean unit: title, summary, body, note_date, client; `fts` (full-text); `embedded_at` / `tagged_at` / `content_updated_at` drive re-processing |
+| `notes` | clean unit: title, summary, `summary_by` (`ai`, `source` = Fathom, `you`, `excerpt` = only the first lines), body, note_date, client; `fts` (full-text); `embedded_at` / `tagged_at` / `content_updated_at` drive re-processing |
 | `chunks` | ~400-token chunks, `embedding vector(384)` (HNSW cosine), `fts` |
 | `calls` | per call/meeting: attendees, action_items (`id, text, owner, due, done`), decisions |
 | `frameworks`, `offers` | library; each linked to a hidden searchable note (`note_id`); `ai_summary` = AI summary of the description (ingest on save, nightly backfill) |
@@ -69,7 +69,7 @@ sign-ups close by themselves once there is an owner (trigger `close_signups` on 
 | `agent_departments`, `agents`, `agent_permissions` | the AI team: at most 8 departments, each with one head in Leadership; a removed agent keeps its log (`retired_at`) |
 | `agent_keys` | connector keys: only the SHA-256 and the last 4 characters. Limits and usage are in `private.agent_key_usage` (locked, no policies on purpose) |
 | `agent_runs`, `agent_actions` | what bots logged. Only the owner can set `approval` (`decide_agent_action`) |
-| `owner_aliases` | names that mean "me" as an action-item owner (`me`); add rows for other spellings |
+| `owner_aliases` | names that mean "me" as an action-item owner: `me`, the name in `brain.config.ts`, and every name you marked with "This is me". A new one also turns the items already saved under it into tasks |
 
 **Views** (security invoker): `v_recent_notes`, `v_client_timeline`, `v_open_action_items` (with
 `owner_scope` = `mine` | `others` and `is_mine`; *mine* = owner in `owner_aliases`, an `internal` attendee of
@@ -95,7 +95,7 @@ Auth is set per function in `supabase/config.toml`:
 | Function | Auth | Purpose |
 |---|---|---|
 | `ingest` | secrets, Fathom signature, owner session | Webhook: secret scan → dedup → source/note → summary (Fathom's or a first-sentences fallback) → tags → chunks → embeddings → background auto-tag. `?adapter=generic\|fathom\|notion`, `?defer_tagging=true` |
-| `auto-tag` | secrets | Gemini: summary, topic tags, client match, attendees, action items, decisions. Stops at the first account-level error (`503`, `reason`) |
+| `auto-tag` | secrets, owner session ("Try the AI again") | Gemini: summary, topic tags, client match, attendees, action items, decisions. Stops at the first account-level error (`503`, `reason`) |
 | `nightly-update` | secrets | Re-chunk new/edited notes, start embedding backlog, tag untagged/edited notes, fallback summaries, daily digest; self-continues on backlog. `{"task":"weekly_review"}` runs the Monday review |
 | `embed-worker` | secrets | Embeds pending chunks with gte-small in ~0.9 s batches (Edge per-request CPU limit), re-invoking itself until none are left |
 | `search` | JWT + owner | Meaning + keyword search (gte-small + `hybrid_search`), grouped by note with excerpts; no LLM needed |
@@ -157,7 +157,7 @@ Manual: `select private.run_nightly_update(true);` / `select private.run_weekly_
 | `INGEST_SHARED_SECRET` | Edge Functions → Secrets | you (32+ random chars) |
 | `GEMINI_API_KEY` (free, from aistudio.google.com) | Edge Functions → Secrets | you |
 | `FATHOM_WEBHOOK_SECRET` | Edge Functions → Secrets | you (the `whsec_…` value Fathom shows for the webhook) |
-| `GEMINI_MODEL`, `NIGHTLY_TIME_BUDGET_MS` | Edge Functions → Secrets (optional) | you |
+| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `NIGHTLY_TIME_BUDGET_MS` | Edge Functions → Secrets (optional) | you |
 | `internal_cron_secret` | Vault | generated by migration (never displayed) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` | built into Edge runtime | Supabase |
 
@@ -171,7 +171,7 @@ supabase/migrations/         the database in 10 numbered files, applied in order
 supabase/functions/          ingest, auto-tag, nightly-update, embed-worker, search, ask, pre-call-brief, weekly-review, system-metrics, setup-status, agents-mcp
 supabase/functions/_shared/  scanner, chunker, embeddings, tags, auto-tag, Gemini client (ai.ts), search, adapters,
                              fallback summary, weekly review, setup check
-supabase/functions/_tests/   local unit tests (node <file>): scanner_chunker, fathom, summary, mcp, setup
+supabase/functions/_tests/   local unit tests (node <file>): scanner_chunker, fathom, summary, mcp, setup, ai
 supabase/tests/              database rules and the bot tools against an in-memory Postgres (npm ci && npm test)
 supabase/types/              generated TypeScript types
 hud/                         HUD front end (Next.js static export): src/app pages, src/components/{hud,deck,cosmos}, src/lib/brain

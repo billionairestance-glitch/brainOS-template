@@ -30,7 +30,7 @@ export default function Home() {
     <main className="deck" ref={deck}>
       <div className="gx-bg"><CosmosMap graph={graph} view={view} onView={setView} sel={sel} onSel={setSel} /></div>
       <div className="dk-shade" aria-hidden />
-      <Greeting view={view} />
+      <Greeting view={view} empty={!!graph && !graph.sectors.some((s) => s.items.length)} />
       {error && (
         <div className="alert" role="alert" style={{ position: "relative", zIndex: 1, maxWidth: 560, marginTop: 14 }}>
           Can’t load your data · {error} <button className="hud-btn" onClick={() => void refetch()} style={{ marginLeft: "auto" }}>Retry</button>

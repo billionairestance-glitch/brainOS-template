@@ -1,6 +1,7 @@
 // POST /functions/v1/auto-tag
 // Body: { "note_id": "<uuid>" } | { "note_ids": ["<uuid>", ...] } | { "limit": 5 }  (default: next untagged/stale notes)
-// Auth: verify_jwt = false; x-ingest-secret or x-internal-secret (constant-time). Called by ingest/nightly-update/scripts.
+// Auth: verify_jwt = false; x-ingest-secret or x-internal-secret (constant-time), or the owner's session
+// ("Try the AI again" on a note).
 // Uses Gemini (GEMINI_API_KEY secret) for summary, topic tags, client match, action items, decisions.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { tagNote, type TagNoteOutcome } from "../_shared/autotag.ts";
@@ -14,7 +15,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { error: "POST only" });
 
   const db = adminClient();
-  if (!(await authorize(req, db))) return json(401, { error: "unauthorized" });
+  if (!(await authorize(req, db, { allowUser: true }))) return json(401, { error: "unauthorized" });
   if (!aiConfigured()) return json(503, { error: "GEMINI_API_KEY is not set (Edge Functions -> Secrets)" });
 
   let body: { note_id?: string; note_ids?: string[]; limit?: number } = {};

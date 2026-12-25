@@ -324,7 +324,7 @@ Deno.serve(async (req) => {
         if (meta.attendees?.length) callRow.attendees = meta.attendees;
         if (meta.summary) {
           const s = scanAndRedact(meta.summary).text.trim();
-          if (s) await db.from("notes").update({ summary: s }).eq("id", noteId).is("summary", null);
+          if (s) await db.from("notes").update({ summary: s, summary_by: "source" }).eq("id", noteId).is("summary", null);
         }
       }
       const c = await db.from("calls").upsert(callRow, { onConflict: "source_id" });
@@ -333,7 +333,7 @@ Deno.serve(async (req) => {
     // Every note gets a summary: Fathom's (above) or, failing that, a deterministic one from the body.
     // Auto-tag replaces it with Gemini's summary when Gemini is available.
     const fb = fallbackSummary(title, content);
-    if (fb) await db.from("notes").update({ summary: fb }).eq("id", noteId).is("summary", null);
+    if (fb) await db.from("notes").update({ summary: fb, summary_by: "excerpt" }).eq("id", noteId).is("summary", null);
 
     await upsertLibraryRow(db, payload.type, noteId, title, content, payload.library);
     await applySystemTags(db, noteId, payload.type, origin, noteDate);

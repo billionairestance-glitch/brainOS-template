@@ -5,11 +5,12 @@ import { useBrain } from "@/lib/brain/BrainProvider";
 import { fmtDate, typeLabel } from "@/lib/app/fmt";
 import { addCustomTags, assignClient, useClients } from "@/lib/app/data";
 import { must } from "@/lib/app/useLoad";
+import { useRetryAi } from "@/lib/app/ai";
 import { Badge, Drawer, ExtLink } from "../ui/ui";
 
 type Item = { id?: string; text?: string; owner?: string; due?: string; done?: boolean; playback_url?: string };
 type Full = {
-  id: string; title: string; note_date: string; summary: string | null; body: string; client_id: string | null;
+  id: string; title: string; note_date: string; summary: string | null; summary_by: string | null; tagged_at: string | null; body: string; client_id: string | null;
   sources: { type: string; origin: string; url: string | null } | null;
   note_tags: { tag_id: string; added_by: string; tags: { name: string; kind: string } | null }[];
   calls: { action_items: Item[]; decisions: { text: string }[]; attendees: { name?: string; email?: string }[] }[];
@@ -35,7 +36,7 @@ export function NoteSheet() {
     (async () => {
       const db = sb();
       const { data, error } = await db.from("notes")
-        .select("id, title, note_date, summary, body, client_id, sources(type, origin, url), note_tags(tag_id, added_by, tags(name, kind)), calls(action_items, decisions, attendees)")
+        .select("id, title, note_date, summary, summary_by, tagged_at, body, client_id, sources(type, origin, url), note_tags(tag_id, added_by, tags(name, kind)), calls(action_items, decisions, attendees)")
         .eq("id", noteId).single();
       if (!alive) return;
       if (error) { setErr(error.message); return; }
@@ -84,7 +85,8 @@ export function NoteSheet() {
             </>
           ) : (
             <>
-              {note.summary && <Section title="Summary"><p className="prose">{note.summary}</p></Section>}
+              {!note.tagged_at && <AiPending noteId={note.id} onDone={() => setRev((r) => r + 1)} />}
+              {note.summary && <Section title={note.summary_by === "excerpt" ? "First lines" : "Summary"}><p className="prose">{note.summary}</p></Section>}
               {call?.action_items?.length ? (
                 <Section title="Action items">
                   <ul className="plain">{call.action_items.map((a, i) => (
@@ -99,6 +101,17 @@ export function NoteSheet() {
         </div>
       )}
     </Drawer>
+  );
+}
+
+/** The AI has not read this note (yet): what is missing, and a way to try again. */
+function AiPending({ noteId, onDone }: { noteId: string; onDone: () => void }) {
+  const { busy, retry } = useRetryAi();
+  return (
+    <div className="alert warn ai-wait" role="status">
+      <span>The AI hasn&apos;t read this note yet, so its summary, tags, decisions and action items are missing. A new note takes about a minute.</span>
+      <button type="button" className="hud-btn sm" disabled={busy} onClick={() => void retry(noteId).then((ok) => { if (ok) onDone(); })}>{busy ? "Reading…" : "Try the AI again"}</button>
+    </div>
   );
 }
 

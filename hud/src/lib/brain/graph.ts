@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useBrain } from "./BrainProvider";
 import { countsOf, densityOf, fmtDay, peopleOf, queueOf } from "./hooks";
 import type { Snapshot } from "./snapshot";
+import { summaryText } from "../app/ai";
 
 export type SectorKey = "calls" | "people" | "clients" | "offers" | "actions" | "agents";
 export const SECTORS: { key: SectorKey; label: string; color: string }[] = [
@@ -60,7 +61,7 @@ export function buildGraph(s: Snapshot, departments: TeamDepartment[] = []): Bra
     const open = queue.filter((q) => q.callId && q.callId === call?.id).length;
     return {
       id: `note:${n.id}`, sector: "calls", kind: "call", label: n.title, kicker: `CALL · ${fmtDay(n.note_date)}`,
-      summary: n.summary ?? "No summary yet (summaries are written on the next AI run).",
+      summary: summaryText(n) || "No summary yet (summaries are written on the next AI run).",
       fact: open ? `${open} open action${open === 1 ? "" : "s"} for you` : call ? `${call.attendees.length} attendees · ${chunkBy[n.id] ?? 0} chunks` : `${chunkBy[n.id] ?? 0} chunks`,
       weight: chunkBy[n.id] ?? 0, noteId: n.id, clientId: n.client_id,
     };

@@ -57,7 +57,7 @@ export async function loadSnapshot(): Promise<Snapshot> {
   const [user, notes, chunks, embedded, topicTags, noteTags, clients, offers, frameworks, fo, cf, calls, aliases, actions, tasks, scheduled, logs, timeline] =
     await Promise.all([
       db.auth.getUser(),
-      db.from("notes").select("id, title, note_date, summary, client_id, source_id, sources(type, origin, url)").order("note_date", { ascending: false }),
+      db.from("notes").select("id, title, note_date, summary, summary_by, client_id, source_id, sources(type, origin, url)").order("note_date", { ascending: false }),
       db.from("chunks").select("note_id, token_count"),
       db.from("chunks").select("id", { count: "exact", head: true }).not("embedding", "is", null),
       db.from("tags").select("id", { count: "exact", head: true }).eq("kind", "topic"),

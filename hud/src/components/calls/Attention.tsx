@@ -6,6 +6,7 @@ import { Badge, ErrorLine, Loading } from "../ui/ui";
 import { useBrain } from "@/lib/brain/BrainProvider";
 import { sb } from "@/lib/supabase";
 import { must, useLoad } from "@/lib/app/useLoad";
+import { useRetryAi } from "@/lib/app/ai";
 import { reveal } from "@/lib/app/reveal";
 import { addCustomTags, assignClient, ensureClient, useClients, type Client } from "@/lib/app/data";
 import { fmtDate, typeLabel } from "@/lib/app/fmt";
@@ -64,6 +65,7 @@ function Row({ n, clients, reloadClients, settle }: { n: AttentionRow; clients: 
   const [open, setOpen] = useState<"client" | "tags" | "summary" | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const { busy: reading, retry } = useRetryAi();
   const has = (r: string) => n.reasons.includes(r);
 
   async function run(fn: () => Promise<unknown>) {
@@ -97,6 +99,7 @@ function Row({ n, clients, reloadClients, settle }: { n: AttentionRow; clients: 
       <span className="actions">
         {has("call_without_client") && <button className={`hud-btn${open === "client" ? " on" : ""}`} onClick={() => setOpen(open === "client" ? null : "client")} disabled={busy}>Assign client</button>}
         {TAG_REASONS.some(has) && <button className={`hud-btn${open === "tags" ? " on" : ""}`} onClick={() => setOpen(open === "tags" ? null : "tags")} disabled={busy}>Add tags</button>}
+        {has("not_auto_tagged") && <button className="hud-btn" onClick={() => void retry(n.note_id).then((ok) => { if (ok) void settle(n.note_id); })} disabled={busy || reading}>{reading ? "Reading…" : "Try the AI again"}</button>}
         {has("no_summary") && <button className={`hud-btn${open === "summary" ? " on" : ""}`} onClick={() => setOpen(open === "summary" ? null : "summary")} disabled={busy}>Add summary</button>}
         <button className="hud-btn" onClick={() => void dismiss()} disabled={busy} title="Hide these reasons until the note's content changes">Dismiss</button>
       </span>
@@ -112,7 +115,7 @@ function Row({ n, clients, reloadClients, settle }: { n: AttentionRow; clients: 
         // topic/AI-tag reasons only look at AI tags; manual tags answer them, so clear those chips.
         for (const r of TAG_REASONS.filter(has)) must(await sb().rpc("dismiss_attention", { p_note_id: n.note_id, p_reason: r }));
       })} />}
-      {open === "summary" && <SummaryInput busy={busy} onSave={(text) => run(async () => must(await sb().from("notes").update({ summary: text }).eq("id", n.note_id).select("id")))} />}
+      {open === "summary" && <SummaryInput busy={busy} onSave={(text) => run(async () => must(await sb().from("notes").update({ summary: text, summary_by: "you" }).eq("id", n.note_id).select("id")))} />}
       {err && <span className="c-err" role="alert">{err}</span>}
     </div>
   );

@@ -17,8 +17,10 @@ export class AiRefusal extends Error {}
 /** Account-level problem (quota used up, bad/missing key, Gemini overloaded after retries): every further
  *  call would fail the same way, so callers should stop their loops and report once instead of failing note by note. */
 export class AiUnavailable extends Error {
-  constructor(public reason: "rate_limited" | "auth" | "not_configured" | "busy", message: string) {
+  reason: "rate_limited" | "auth" | "not_configured" | "busy";
+  constructor(reason: AiUnavailable["reason"], message: string) {
     super(message);
+    this.reason = reason;
   }
 }
 
@@ -46,6 +48,14 @@ const FALLBACK_ATTEMPTS = 2;
 // CALL_BUDGET_MS, so a hanging Gemini can't run a function into Supabase's 150 s wall-clock limit.
 const REQUEST_TIMEOUT_MS = Number(Deno.env.get("GEMINI_REQUEST_TIMEOUT_MS") ?? 40_000);
 const CALL_BUDGET_MS = Number(Deno.env.get("GEMINI_CALL_BUDGET_MS") ?? 60_000);
+// Of that, this much is kept for the fallback, so a slow main model can never use up its turn.
+const FALLBACK_RESERVE_MS = Number(Deno.env.get("GEMINI_FALLBACK_RESERVE_MS") ?? 25_000);
+// After the main model failed, the next calls start with the fallback for a while instead of waiting again.
+const REST_MS = 3 * 60_000;
+let restUntil = 0;
+
+/** An attempt with less time than this can not finish. */
+const MIN_ATTEMPT_MS = Math.min(2000, CALL_BUDGET_MS / 10);
 
 class Timeout extends Error {}
 
@@ -60,7 +70,7 @@ async function send(
   const payload = JSON.stringify(body);
   for (let attempt = 1; ; attempt++) {
     const left = deadline - Date.now();
-    if (left < 2000) throw new Timeout(`no time left for another Gemini attempt (${body.model})`);
+    if (left < MIN_ATTEMPT_MS) throw new Timeout(`no time left for another Gemini attempt (${body.model})`);
     let res: Response;
     let raw: string;
     try {
@@ -80,7 +90,7 @@ async function send(
     }
     if (!RETRY_STATUSES.has(res.status) || attempt >= attempts) return { res, raw };
     const wait = retryDelay(attempt, res.headers.get("retry-after"));
-    if (Date.now() + wait + 2000 > deadline) return { res, raw };
+    if (Date.now() + wait + MIN_ATTEMPT_MS > deadline) return { res, raw };
     await sleep(wait);
   }
 }
@@ -110,32 +120,32 @@ async function create(body: Record<string, unknown>): Promise<Interaction> {
   const fallbackOn = !!FALLBACK_MODEL && FALLBACK_MODEL !== AI_MODEL;
   // thinking_level is dropped for the fallback because not every model accepts the same levels.
   const { thinking_level: _drop, ...lightGen } = (body.generation_config ?? {}) as Record<string, unknown>;
+  const main = (until: number) => send(apiKey, { model: AI_MODEL, store: false, ...body }, MAX_ATTEMPTS, until);
   const fallback = () =>
     send(apiKey, { ...body, model: FALLBACK_MODEL, store: false, generation_config: lightGen }, FALLBACK_ATTEMPTS, deadline);
 
-  let res: Response;
-  let raw: string;
-  try {
-    ({ res, raw } = await send(apiKey, { model: AI_MODEL, store: false, ...body }, MAX_ATTEMPTS, deadline));
-  } catch (e) {
-    if (!(e instanceof Timeout)) throw e;
-    if (!fallbackOn) throw busy(`${AI_MODEL} timed out`);
+  let res: Response | null = null;
+  let raw = "";
+  let trouble = "";
+  if (!fallbackOn || Date.now() >= restUntil) {
     try {
-      ({ res, raw } = await fallback());
-    } catch (e2) {
-      if (e2 instanceof Timeout) throw busy(`${AI_MODEL} and ${FALLBACK_MODEL} timed out`);
-      throw e2;
+      ({ res, raw } = await main(fallbackOn ? deadline - FALLBACK_RESERVE_MS : deadline));
+      if (res.status === 503) trouble = `HTTP 503 from ${AI_MODEL}`;
+    } catch (e) {
+      if (!(e instanceof Timeout)) throw e;
+      trouble = `${AI_MODEL} timed out`;
     }
-  }
-  // Primary model still overloaded: try the lighter free fallback model.
-  if (res.status === 503 && fallbackOn) {
+  } else trouble = `${AI_MODEL} is resting after a failure`;
+  if (trouble && fallbackOn) {
+    if (Date.now() >= restUntil) restUntil = Date.now() + REST_MS;
     try {
       ({ res, raw } = await fallback());
     } catch (e) {
-      if (e instanceof Timeout) throw busy(`HTTP 503 from ${AI_MODEL}, then ${FALLBACK_MODEL} timed out`);
+      if (e instanceof Timeout) throw busy(`${trouble}, then ${FALLBACK_MODEL} timed out`);
       throw e;
     }
   }
+  if (!res) throw busy(trouble);
   if (!res.ok) {
     const msg = raw.slice(0, 500);
     if (res.status === 429) {

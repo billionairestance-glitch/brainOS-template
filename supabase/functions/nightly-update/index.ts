@@ -138,7 +138,7 @@ Deno.serve(async (req) => {
     for (const n of (data ?? []) as { id: string; title: string; body: string }[]) {
       const s = fallbackSummary(n.title, n.body ?? "");
       if (!s) continue;
-      const u = await db.from("notes").update({ summary: s }).eq("id", n.id).is("summary", null);
+      const u = await db.from("notes").update({ summary: s, summary_by: "excerpt" }).eq("id", n.id).is("summary", null);
       if (u.error) throw u.error;
       stats.fallback_summaries++;
     }

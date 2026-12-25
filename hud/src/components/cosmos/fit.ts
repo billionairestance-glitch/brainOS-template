@@ -64,6 +64,9 @@ export function framePlanet([x1, , x2]: Box, W: number, H: number, rim: number):
   return { x: Math.max(Math.min(W * 0.507, x2 - 8 - r), x1 + 12 + r), y: H * 0.539, s: r / rim, apart: 1, wide: 1, lim: 0 };
 }
 
+/** Largest scale of the galaxy. */
+const CLOSEST = 1.7;
+
 /** Galaxy: a full spin fills the stage from top to bottom and side to side, and no star reaches the menu or the system panel. */
 export function frameGalaxy(marks: Mark[], cam: number[], eye: number, [x1, y1, x2, y2]: Box): Fit {
   let lo = 0, hi = 0;
@@ -79,12 +82,18 @@ export function frameGalaxy(marks: Mark[], cam: number[], eye: number, [x1, y1, 
     }
   }
   const half = (x2 - x1) / 2 - 10;
-  let s = (y2 - y1) / (hi - lo || 1), wide = (half / s - pad) / far;
+  // a handful of stars must not blow the core up
+  let s = Math.min(CLOSEST, (y2 - y1) / (hi - lo || 1)), wide = (half / s - pad) / far;
   if (wide < 1) { wide = 1; s = half / (far + pad); }
   // spread it further than the few outermost stars allow; `hold` eases those in
   wide *= 1.3;
   const spare = (y2 - y1 - (hi - lo) * s) / 2;
   return { x: (x1 + x2) / 2, y: y1 + spare - lo * s, s, apart: 1.07, wide: Math.min(wide, 2.4), lim: half };
+}
+
+/** Nothing to show yet: the core alone, in the middle of the free space. */
+export function frameCore([x1, y1, x2, y2]: Box): Fit {
+  return { x: (x1 + x2) / 2, y: (y1 + y2) / 2, s: Math.min(2, Math.max(0.8, Math.min(x2 - x1, y2 - y1) / 300)), apart: 1, wide: 1, lim: 0 };
 }
 
 /** Eases a sideways distance so that it never passes `lim`; the inner 65% stays as it is. */

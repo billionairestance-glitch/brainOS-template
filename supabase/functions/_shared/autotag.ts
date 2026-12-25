@@ -129,7 +129,8 @@ export async function tagNote(db: Db, noteId: string): Promise<TagNoteOutcome> {
   const clientId = note.client_id ?? validClient;
   const clientMatched = !note.client_id && !!validClient;
 
-  const noteUpdate: Record<string, unknown> = { summary: r.summary?.trim() || null, tagged_at: startedAt };
+  const noteUpdate: Record<string, unknown> = { tagged_at: startedAt };
+  if (r.summary?.trim()) Object.assign(noteUpdate, { summary: r.summary.trim(), summary_by: "ai" });
   if (clientMatched) noteUpdate.client_id = validClient;
   const upd = await db.from("notes").update(noteUpdate).eq("id", noteId);
   if (upd.error) throw upd.error;
